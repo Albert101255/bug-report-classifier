@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: triage-bug-classifier-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: "8000"
+      - key: DATABASE_URL
+        value: sqlite+aiosqlite:///./bug_classifier.db
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: CORS_ORIGINS
+        value: https://albert101255.github.io,http://localhost:3000,http://127.0.0.1:3000
+      - key: MODEL_DIR
+        value: /app/saved_models/tfidf_model
+      - key: TRAINING_DATA_PATH
+        value: /app/data/training_dataset.jsonl
+      - key: SEED_DEMO_DATA
+        value: "true"
+      - key: ENABLE_RETRAINING
+        value: "true"
