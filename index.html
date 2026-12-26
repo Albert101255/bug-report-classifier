@@ -2,11 +2,29 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Triage | Engineering Bug Tracking & Intelligent Triage Platform</title>
-    <script type="module" crossorigin src="/bug-report-classifier/assets/index-Cux4B9hI.js"></script>
-    <link rel="stylesheet" crossorigin href="/bug-report-classifier/assets/index-C6ZNkE-8.css">
+    <title>Triage — Bug Tracking & Routing</title>
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('triage_theme');
+          var prefersDark =
+            window.matchMedia &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches;
+          if (saved === 'dark' || (!saved && prefersDark)) {
+            document.documentElement.classList.add('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <script type="module" crossorigin src="/bug-report-classifier/assets/index-Dod7J5G7.js"></script>
+    <link rel="stylesheet" crossorigin href="/bug-report-classifier/assets/index-KVeYr5yB.css">
   </head>
   <body>
     <div id="root"></div>
