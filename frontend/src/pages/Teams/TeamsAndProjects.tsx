@@ -28,7 +28,10 @@ export const TeamsAndProjects: React.FC = () => {
 
   const addProject = useMutation({
     mutationFn: () =>
-      createProject({ name: projName.trim(), key: projKey.trim().toUpperCase() }),
+      createProject({
+        name: projName.trim(),
+        key: projKey.trim().toUpperCase(),
+      }),
     onSuccess: () => {
       setProjName('');
       setProjKey('');
@@ -67,7 +70,10 @@ export const TeamsAndProjects: React.FC = () => {
           </div>
           <div className="divide-y divide-zinc-200">
             {projects.map((p) => (
-              <div key={p.id} className="px-4 py-3 flex items-start justify-between gap-3">
+              <div
+                key={p.id}
+                className="px-4 py-3 flex items-start justify-between gap-3"
+              >
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="text-[13px] font-medium text-zinc-900">
@@ -105,7 +111,12 @@ export const TeamsAndProjects: React.FC = () => {
               onChange={(e) => setProjKey(e.target.value)}
               className={`${InputClass} w-24 font-mono`}
             />
-            <Button type="submit" variant="primary" size="sm" disabled={addProject.isPending}>
+            <Button
+              type="submit"
+              variant="primary"
+              size="sm"
+              disabled={addProject.isPending}
+            >
               Add
             </Button>
           </form>
@@ -165,7 +176,12 @@ export const TeamsAndProjects: React.FC = () => {
                 onChange={(e) => setTeamDesc(e.target.value)}
                 className={InputClass}
               />
-              <Button type="submit" variant="primary" size="sm" disabled={addTeam.isPending}>
+              <Button
+                type="submit"
+                variant="primary"
+                size="sm"
+                disabled={addTeam.isPending}
+              >
                 Add
               </Button>
             </div>

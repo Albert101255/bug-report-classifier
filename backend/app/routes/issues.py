@@ -106,7 +106,7 @@ async def create_issue(
     else:
         try:
             pred_result = model_manager.predict(req.description, req.title)
-        except Exception:
+        except (ValueError, RuntimeError, OSError):
             pred_result = {
                 "predicted_team": "BL-106 (API Gateway & Microservices)",
                 "confidence_score": 0.50,

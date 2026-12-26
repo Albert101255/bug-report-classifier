@@ -63,7 +63,9 @@ export const Analytics: React.FC = () => {
 
       <Panel className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-zinc-200 mb-6">
         <div className="px-4 py-3.5">
-          <div className="text-[11px] font-medium text-zinc-500">Total issues</div>
+          <div className="text-[11px] font-medium text-zinc-500">
+            Total issues
+          </div>
           <div className="text-[20px] font-semibold text-zinc-900 tabular-nums mt-0.5">
             {summary.total_issues}
           </div>
@@ -75,13 +77,17 @@ export const Analytics: React.FC = () => {
           </div>
         </div>
         <div className="px-4 py-3.5">
-          <div className="text-[11px] font-medium text-zinc-500">Avg confidence</div>
+          <div className="text-[11px] font-medium text-zinc-500">
+            Avg confidence
+          </div>
           <div className="text-[20px] font-semibold text-zinc-900 tabular-nums mt-0.5">
             {Math.round(summary.avg_confidence * 100)}%
           </div>
         </div>
         <div className="px-4 py-3.5">
-          <div className="text-[11px] font-medium text-zinc-500">Override rate</div>
+          <div className="text-[11px] font-medium text-zinc-500">
+            Override rate
+          </div>
           <div className="text-[20px] font-semibold text-zinc-900 tabular-nums mt-0.5">
             {Math.round(summary.human_override_rate * 100)}%
           </div>
@@ -96,9 +102,24 @@ export const Analytics: React.FC = () => {
           <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={summary.daily_volume_trend || []}>
-                <CartesianGrid strokeDasharray="3 3" stroke={gridColor} vertical={false} />
-                <XAxis dataKey="day" tick={{ fontSize: 11, fill: tickColor }} axisLine={false} tickLine={false} />
-                <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: tickColor }} axisLine={false} tickLine={false} width={28} />
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke={gridColor}
+                  vertical={false}
+                />
+                <XAxis
+                  dataKey="day"
+                  tick={{ fontSize: 11, fill: tickColor }}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <YAxis
+                  allowDecimals={false}
+                  tick={{ fontSize: 11, fill: tickColor }}
+                  axisLine={false}
+                  tickLine={false}
+                  width={28}
+                />
                 <Tooltip contentStyle={tooltipStyle} />
                 <Bar dataKey="count" fill={primaryBar} radius={[3, 3, 0, 0]} />
               </BarChart>
@@ -113,11 +134,30 @@ export const Analytics: React.FC = () => {
           <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={teamData}>
-                <CartesianGrid strokeDasharray="3 3" stroke={gridColor} vertical={false} />
-                <XAxis dataKey="name" tick={{ fontSize: 11, fill: tickColor }} axisLine={false} tickLine={false} />
-                <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: tickColor }} axisLine={false} tickLine={false} width={28} />
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke={gridColor}
+                  vertical={false}
+                />
+                <XAxis
+                  dataKey="name"
+                  tick={{ fontSize: 11, fill: tickColor }}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <YAxis
+                  allowDecimals={false}
+                  tick={{ fontSize: 11, fill: tickColor }}
+                  axisLine={false}
+                  tickLine={false}
+                  width={28}
+                />
                 <Tooltip contentStyle={tooltipStyle} />
-                <Bar dataKey="count" fill={secondaryBar} radius={[3, 3, 0, 0]} />
+                <Bar
+                  dataKey="count"
+                  fill={secondaryBar}
+                  radius={[3, 3, 0, 0]}
+                />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -133,12 +173,16 @@ export const Analytics: React.FC = () => {
           </div>
           <div className="divide-y divide-zinc-200 text-[13px]">
             {severityRows.length === 0 ? (
-              <div className="px-4 py-6 text-[12px] text-zinc-500">No data yet.</div>
+              <div className="px-4 py-6 text-[12px] text-zinc-500">
+                No data yet.
+              </div>
             ) : (
               severityRows.map(([k, v]) => (
                 <div key={k} className="px-4 py-2 flex justify-between">
                   <span className="text-zinc-700">{k}</span>
-                  <span className="font-mono text-[12px] text-zinc-900 tabular-nums">{v}</span>
+                  <span className="font-mono text-[12px] text-zinc-900 tabular-nums">
+                    {v}
+                  </span>
                 </div>
               ))
             )}
@@ -153,12 +197,16 @@ export const Analytics: React.FC = () => {
           </div>
           <div className="divide-y divide-zinc-200 text-[13px]">
             {statusRows.length === 0 ? (
-              <div className="px-4 py-6 text-[12px] text-zinc-500">No data yet.</div>
+              <div className="px-4 py-6 text-[12px] text-zinc-500">
+                No data yet.
+              </div>
             ) : (
               statusRows.map(([k, v]) => (
                 <div key={k} className="px-4 py-2 flex justify-between">
                   <span className="text-zinc-700">{k.replace('_', ' ')}</span>
-                  <span className="font-mono text-[12px] text-zinc-900 tabular-nums">{v}</span>
+                  <span className="font-mono text-[12px] text-zinc-900 tabular-nums">
+                    {v}
+                  </span>
                 </div>
               ))
             )}

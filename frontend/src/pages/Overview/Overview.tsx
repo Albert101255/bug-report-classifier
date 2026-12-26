@@ -9,11 +9,13 @@ import {
   EmptyState,
   Panel,
   SectionHeader,
+} from '../../components/ui/primitives';
+import {
   confidenceTone,
   formatRelativeDate,
   severityTone,
   statusTone,
-} from '../../components/ui/primitives';
+} from '../../components/ui/helpers';
 
 export const Overview: React.FC = () => {
   const { data: summary } = useQuery({
@@ -36,14 +38,19 @@ export const Overview: React.FC = () => {
   const stats = [
     { label: 'Total issues', value: summary?.total_issues ?? '—' },
     { label: 'Open', value: summary?.open_issues ?? '—' },
-    { label: 'Awaiting review', value: summary?.triage_pending_count ?? queue.length },
+    {
+      label: 'Awaiting review',
+      value: summary?.triage_pending_count ?? queue.length,
+    },
     {
       label: 'Avg confidence',
       value: summary ? `${Math.round(summary.avg_confidence * 100)}%` : '—',
     },
     {
       label: 'Override rate',
-      value: summary ? `${Math.round(summary.human_override_rate * 100)}%` : '—',
+      value: summary
+        ? `${Math.round(summary.human_override_rate * 100)}%`
+        : '—',
     },
   ];
 

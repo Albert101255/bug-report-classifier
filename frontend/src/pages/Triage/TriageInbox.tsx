@@ -16,14 +16,18 @@ import {
   Panel,
   SectionHeader,
   SelectClass,
+} from '../../components/ui/primitives';
+import {
   confidenceTone,
   formatRelativeDate,
   severityTone,
-} from '../../components/ui/primitives';
+} from '../../components/ui/helpers';
 
 export const TriageInbox: React.FC = () => {
   const queryClient = useQueryClient();
-  const [selectedTeams, setSelectedTeams] = useState<Record<string, string>>({});
+  const [selectedTeams, setSelectedTeams] = useState<Record<string, string>>(
+    {},
+  );
   const [reasons, setReasons] = useState<Record<string, string>>({});
   const [banner, setBanner] = useState<string | null>(null);
 
@@ -121,7 +125,10 @@ export const TriageInbox: React.FC = () => {
                         <Badge tone={severityTone(item.severity)}>
                           {item.severity}
                         </Badge>
-                        <Badge tone={confidenceTone(item.confidence_level)} mono>
+                        <Badge
+                          tone={confidenceTone(item.confidence_level)}
+                          mono
+                        >
                           {Math.round(item.confidence_score * 100)}% conf
                         </Badge>
                         <span className="text-[11px] font-mono text-zinc-400">

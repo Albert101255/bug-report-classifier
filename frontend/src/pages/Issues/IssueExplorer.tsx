@@ -11,10 +11,12 @@ import {
   Panel,
   SectionHeader,
   SelectClass,
+} from '../../components/ui/primitives';
+import {
   formatRelativeDate,
   severityTone,
   statusTone,
-} from '../../components/ui/primitives';
+} from '../../components/ui/helpers';
 
 const STATUSES = [
   'NEW',
@@ -66,7 +68,9 @@ export const IssueExplorer: React.FC = () => {
       <SectionHeader
         title="Issues"
         description={
-          data ? `${data.total} total issue${data.total === 1 ? '' : 's'}` : 'Search and filter tracked defects.'
+          data
+            ? `${data.total} total issue${data.total === 1 ? '' : 's'}`
+            : 'Search and filter tracked defects.'
         }
         action={
           <Link to="/issues/new">

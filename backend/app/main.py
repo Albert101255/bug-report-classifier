@@ -19,6 +19,7 @@ from app.services.seed import seed_initial_workspace
 from fastapi import FastAPI, Response
 from fastapi.middleware.cors import CORSMiddleware
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
+from sqlalchemy.exc import SQLAlchemyError
 
 logger = logging.getLogger(__name__)
 
@@ -29,7 +30,7 @@ async def lifespan(app: FastAPI):
     await init_db()
     try:
         await seed_initial_workspace()
-    except Exception as e:
+    except (SQLAlchemyError, OSError, ValueError) as e:
         logger.warning(f"Could not seed initial workspace: {e}")
     yield
     logger.info("Shutting down Triage API server.")

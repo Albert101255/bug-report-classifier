@@ -1,3 +1,5 @@
+from typing import Annotated
+
 from app.auth.security import decode_access_token
 from app.database import get_db
 from app.models import Organization, OrganizationMember, User
@@ -10,8 +12,10 @@ security_scheme = HTTPBearer(auto_error=False)
 
 
 async def get_current_user(
-    credentials: HTTPAuthorizationCredentials | None = Security(security_scheme),
-    db: AsyncSession = Depends(get_db),
+    credentials: Annotated[
+        HTTPAuthorizationCredentials | None, Security(security_scheme)
+    ],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> User:
     if not credentials or not credentials.credentials:
         raise HTTPException(
@@ -43,7 +47,9 @@ async def get_current_user(
 
 
 def require_role(allowed_roles: list[str]):
-    async def role_checker(current_user: User = Depends(get_current_user)) -> User:
+    async def role_checker(
+        current_user: Annotated[User, Depends(get_current_user)],
+    ) -> User:
         if current_user.role not in allowed_roles and current_user.role != "ORG_ADMIN":
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
@@ -55,8 +61,8 @@ def require_role(allowed_roles: list[str]):
 
 
 async def get_user_organization(
-    current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> Organization:
     """Get the primary organization for the authenticated user, or the first one they belong to."""
     result = await db.execute(
