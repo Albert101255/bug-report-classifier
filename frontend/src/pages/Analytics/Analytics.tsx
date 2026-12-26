@@ -11,8 +11,22 @@ import {
 } from 'recharts';
 import { getAnalyticsSummary } from '../../api';
 import { Panel, SectionHeader } from '../../components/ui/primitives';
+import { useTheme } from '../../context/ThemeContext';
 
 export const Analytics: React.FC = () => {
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
+  const gridColor = isDark ? '#27272a' : '#e4e4e7';
+  const tickColor = isDark ? '#8b8b95' : '#71717a';
+  const tooltipStyle = {
+    backgroundColor: isDark ? '#18181c' : '#ffffff',
+    border: `1px solid ${isDark ? '#27272a' : '#e4e4e7'}`,
+    borderRadius: 6,
+    fontSize: 12,
+    color: isDark ? '#f4f4f5' : '#18181b',
+  };
+  const primaryBar = isDark ? '#e4e4e7' : '#18181b';
+  const secondaryBar = isDark ? '#a1a1aa' : '#52525b';
   const { data: summary, isLoading } = useQuery({
     queryKey: ['analytics-summary'],
     queryFn: getAnalyticsSummary,
@@ -82,18 +96,11 @@ export const Analytics: React.FC = () => {
           <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={summary.daily_volume_trend || []}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e4e4e7" vertical={false} />
-                <XAxis dataKey="day" tick={{ fontSize: 11, fill: '#71717a' }} axisLine={false} tickLine={false} />
-                <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#71717a' }} axisLine={false} tickLine={false} width={28} />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: '#ffffff',
-                    border: '1px solid #e4e4e7',
-                    borderRadius: 6,
-                    fontSize: 12,
-                  }}
-                />
-                <Bar dataKey="count" fill="#18181b" radius={[3, 3, 0, 0]} />
+                <CartesianGrid strokeDasharray="3 3" stroke={gridColor} vertical={false} />
+                <XAxis dataKey="day" tick={{ fontSize: 11, fill: tickColor }} axisLine={false} tickLine={false} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: tickColor }} axisLine={false} tickLine={false} width={28} />
+                <Tooltip contentStyle={tooltipStyle} />
+                <Bar dataKey="count" fill={primaryBar} radius={[3, 3, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -106,18 +113,11 @@ export const Analytics: React.FC = () => {
           <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={teamData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e4e4e7" vertical={false} />
-                <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#71717a' }} axisLine={false} tickLine={false} />
-                <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#71717a' }} axisLine={false} tickLine={false} width={28} />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: '#ffffff',
-                    border: '1px solid #e4e4e7',
-                    borderRadius: 6,
-                    fontSize: 12,
-                  }}
-                />
-                <Bar dataKey="count" fill="#52525b" radius={[3, 3, 0, 0]} />
+                <CartesianGrid strokeDasharray="3 3" stroke={gridColor} vertical={false} />
+                <XAxis dataKey="name" tick={{ fontSize: 11, fill: tickColor }} axisLine={false} tickLine={false} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: tickColor }} axisLine={false} tickLine={false} width={28} />
+                <Tooltip contentStyle={tooltipStyle} />
+                <Bar dataKey="count" fill={secondaryBar} radius={[3, 3, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

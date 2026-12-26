@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, Moon, Sun } from 'lucide-react';
 import { Button, InputClass } from '../../components/ui/primitives';
+import { useTheme } from '../../context/ThemeContext';
 
 const DEMO_ACCOUNTS = [
   {
@@ -24,6 +25,7 @@ const DEMO_ACCOUNTS = [
 export const Login: React.FC = () => {
   const navigate = useNavigate();
   const { login } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const [email, setEmail] = useState('admin@triage.local');
   const [password, setPassword] = useState('password123');
   const [error, setError] = useState<string | null>(null);
@@ -53,18 +55,33 @@ export const Login: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#fafafa] flex flex-col justify-center items-center px-4 py-10">
       <div className="w-full max-w-[380px]">
-        <div className="flex items-center gap-2.5 mb-6">
-          <div className="w-7 h-7 rounded-md bg-zinc-900 text-white flex items-center justify-center text-[13px] font-semibold">
-            T
+        <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center gap-2.5">
+            <div className="w-7 h-7 rounded-md bg-zinc-900 text-white flex items-center justify-center text-[13px] font-semibold">
+              T
+            </div>
+            <div>
+              <h1 className="text-[15px] font-semibold text-zinc-900 tracking-tight leading-none">
+                Triage
+              </h1>
+              <p className="text-[12px] text-zinc-500 mt-0.5">
+                Bug tracking &amp; engineering routing
+              </p>
+            </div>
           </div>
-          <div>
-            <h1 className="text-[15px] font-semibold text-zinc-900 tracking-tight leading-none">
-              Triage
-            </h1>
-            <p className="text-[12px] text-zinc-500 mt-0.5">
-              Bug tracking &amp; engineering routing
-            </p>
-          </div>
+          <button
+            type="button"
+            onClick={toggleTheme}
+            title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            className="h-7 w-7 rounded-md border border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-600 hover:text-zinc-900 flex items-center justify-center transition-colors cursor-pointer"
+          >
+            {theme === 'dark' ? (
+              <Sun className="w-3.5 h-3.5" />
+            ) : (
+              <Moon className="w-3.5 h-3.5" />
+            )}
+          </button>
         </div>
 
         <div className="bg-white border border-zinc-200 rounded-md p-6">

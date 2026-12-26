@@ -1,5 +1,7 @@
 @import 'tailwindcss';
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -7,6 +9,7 @@
 
 @layer base {
   :root {
+    color-scheme: light;
     --bg-canvas: #fafafa;
     --bg-surface: #ffffff;
     --bg-subtle: #f4f4f5;
@@ -14,6 +17,18 @@
     --border-strong: #d4d4d8;
     --text-primary: #18181b;
     --text-secondary: #52525b;
+    --text-muted: #71717a;
+  }
+
+  .dark {
+    color-scheme: dark;
+    --bg-canvas: #0c0c0e;
+    --bg-surface: #141417;
+    --bg-subtle: #111114;
+    --border-hairline: #27272a;
+    --border-strong: #3f3f46;
+    --text-primary: #f4f4f5;
+    --text-secondary: #a1a1aa;
     --text-muted: #71717a;
   }
 
@@ -40,6 +55,145 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Neutral Linear-style dark mode surface & text mapping */
+.dark .bg-\[\#fafafa\] {
+  background-color: #0c0c0e;
+}
+.dark .bg-\[\#f4f4f5\] {
+  background-color: #111114;
+}
+.dark .bg-white {
+  background-color: #141417;
+}
+.dark .bg-zinc-50 {
+  background-color: #18181c;
+}
+.dark .bg-zinc-100 {
+  background-color: #1e1e23;
+}
+.dark .bg-zinc-200 {
+  background-color: #27272a;
+}
+.dark .bg-zinc-200\/75 {
+  background-color: rgba(39, 39, 42, 0.9);
+}
+.dark .bg-zinc-900 {
+  background-color: #f4f4f5;
+}
+.dark .bg-zinc-900.text-white {
+  color: #09090b;
+}
+.dark .hover\:bg-zinc-50:hover {
+  background-color: #1a1a1f;
+}
+.dark .hover\:bg-zinc-100:hover {
+  background-color: #222228;
+}
+.dark .hover\:bg-zinc-200\/40:hover {
+  background-color: rgba(39, 39, 42, 0.55);
+}
+.dark .hover\:bg-zinc-200\/70:hover {
+  background-color: rgba(63, 63, 70, 0.65);
+}
+.dark .hover\:bg-zinc-800:hover {
+  background-color: #e4e4e7;
+}
+
+.dark .border-zinc-100 {
+  border-color: #1f1f23;
+}
+.dark .border-zinc-200 {
+  border-color: #27272a;
+}
+.dark .border-zinc-300 {
+  border-color: #3f3f46;
+}
+.dark .border-zinc-900 {
+  border-color: #f4f4f5;
+}
+.dark .hover\:border-zinc-300:hover {
+  border-color: #3f3f46;
+}
+.dark .focus\:border-zinc-500:focus {
+  border-color: #71717a;
+}
+.dark .divide-zinc-200 > :not(:first-child) {
+  border-color: #27272a;
+}
+
+.dark .text-zinc-900 {
+  color: #f4f4f5;
+}
+.dark .text-zinc-800 {
+  color: #e4e4e7;
+}
+.dark .text-zinc-700 {
+  color: #d4d4d8;
+}
+.dark .text-zinc-600 {
+  color: #a1a1aa;
+}
+.dark .text-zinc-500 {
+  color: #8b8b95;
+}
+.dark .text-zinc-400 {
+  color: #71717a;
+}
+.dark .text-zinc-300 {
+  color: #3f3f46;
+}
+.dark .hover\:text-zinc-900:hover {
+  color: #fafafa;
+}
+.dark .placeholder\:text-zinc-400::placeholder {
+  color: #63636e;
+}
+
+/* Desaturated dark semantic badges & alerts */
+.dark .bg-red-50 {
+  background-color: rgba(127, 29, 29, 0.28);
+}
+.dark .border-red-200 {
+  border-color: rgba(185, 28, 28, 0.45);
+}
+.dark .text-red-700 {
+  color: #fca5a5;
+}
+.dark .hover\:bg-red-50:hover {
+  background-color: rgba(127, 29, 29, 0.42);
+}
+
+.dark .bg-amber-50 {
+  background-color: rgba(120, 53, 15, 0.28);
+}
+.dark .border-amber-200 {
+  border-color: rgba(180, 83, 9, 0.45);
+}
+.dark .text-amber-800 {
+  color: #fcd34d;
+}
+
+.dark .bg-emerald-50 {
+  background-color: rgba(6, 78, 59, 0.28);
+}
+.dark .border-emerald-200 {
+  border-color: rgba(4, 120, 87, 0.45);
+}
+.dark .text-emerald-800,
+.dark .text-emerald-700 {
+  color: #86efac;
+}
+
+.dark .bg-sky-50 {
+  background-color: rgba(12, 74, 110, 0.28);
+}
+.dark .border-sky-200 {
+  border-color: rgba(3, 105, 161, 0.45);
+}
+.dark .text-sky-800 {
+  color: #93c5fd;
+}
+
 /* Subtle native-feeling scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
@@ -57,4 +211,12 @@
 
 ::-webkit-scrollbar-thumb:hover {
   background: #a1a1aa;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: #3f3f46;
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: #52525b;
 }

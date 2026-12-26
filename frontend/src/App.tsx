@@ -2,6 +2,7 @@ import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { ThemeProvider } from './context/ThemeContext';
 import { AppLayout } from './components/layout/AppLayout';
 import { Login } from './pages/Auth/Login';
 import { Register } from './pages/Auth/Register';
@@ -54,37 +55,39 @@ const RoleAwareIndex: React.FC = () => {
 
 export const App: React.FC = () => {
   return (
-    <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <BrowserRouter basename={import.meta.env.BASE_URL || '/'}>
-          <Routes>
-            <Route path="/login" element={<Login />} />
-            <Route path="/register" element={<Register />} />
+    <ThemeProvider>
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>
+          <BrowserRouter basename={import.meta.env.BASE_URL || '/'}>
+            <Routes>
+              <Route path="/login" element={<Login />} />
+              <Route path="/register" element={<Register />} />
 
-            <Route
-              path="/"
-              element={
-                <ProtectedRoute>
-                  <AppLayout />
-                </ProtectedRoute>
-              }
-            >
-              <Route index element={<RoleAwareIndex />} />
-              <Route path="issues" element={<IssueExplorer />} />
-              <Route path="issues/new" element={<CreateIssue />} />
-              <Route path="issues/:id" element={<IssueDetail />} />
-              <Route path="triage" element={<TriageInbox />} />
-              <Route path="analytics" element={<Analytics />} />
-              <Route path="teams" element={<TeamsAndProjects />} />
-              <Route path="settings" element={<Settings />} />
-              <Route path="models" element={<ModelManagement />} />
-            </Route>
+              <Route
+                path="/"
+                element={
+                  <ProtectedRoute>
+                    <AppLayout />
+                  </ProtectedRoute>
+                }
+              >
+                <Route index element={<RoleAwareIndex />} />
+                <Route path="issues" element={<IssueExplorer />} />
+                <Route path="issues/new" element={<CreateIssue />} />
+                <Route path="issues/:id" element={<IssueDetail />} />
+                <Route path="triage" element={<TriageInbox />} />
+                <Route path="analytics" element={<Analytics />} />
+                <Route path="teams" element={<TeamsAndProjects />} />
+                <Route path="settings" element={<Settings />} />
+                <Route path="models" element={<ModelManagement />} />
+              </Route>
 
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </BrowserRouter>
-      </AuthProvider>
-    </QueryClientProvider>
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </BrowserRouter>
+        </AuthProvider>
+      </QueryClientProvider>
+    </ThemeProvider>
   );
 };
 
