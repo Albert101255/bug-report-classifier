@@ -1,17 +1,7 @@
-import React, { useState, useEffect } from 'react';
-import { useQuery, useMutation } from '@tanstack/react-query';
-import { useNavigate, Link } from 'react-router-dom';
-import {
-  AlertCircle,
-  Cpu,
-  Layers,
-  ArrowRight,
-  ShieldAlert,
-  Copy,
-  Terminal,
-  Clock,
-  Sparkles,
-} from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { AlertCircle, ArrowLeft } from 'lucide-react';
 import {
   createIssue,
   getProjects,
@@ -19,361 +9,389 @@ import {
   predictSingleIssue,
 } from '../../api';
 import type { SinglePredictResult } from '../../types';
+import {
+  Badge,
+  Button,
+  InputClass,
+  Panel,
+  SectionHeader,
+  SelectClass,
+  TextareaClass,
+  confidenceTone,
+} from '../../components/ui/primitives';
 
 export const CreateIssue: React.FC = () => {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
-  const [title, setTitle] = useState('');
-  const [projectId, setProjectId] = useState('');
-  const [description, setDescription] = useState('');
-  const [severity, setSeverity] = useState('P2 - Major');
-  const [priority, setPriority] = useState('MEDIUM');
-  const [steps, setSteps] = useState('');
-  const [expected, setExpected] = useState('');
-  const [actual, setActual] = useState('');
-  const [environment, setEnvironment] = useState('Production');
-  const [technicalLogs, setTechnicalLogs] = useState('');
-
-  const [predictionPreview, setPredictionPreview] =
-    useState<SinglePredictResult | null>(null);
-  const [isPredicting, setIsPredicting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const { data: projects } = useQuery({
+  const { data: projects = [] } = useQuery({
     queryKey: ['projects'],
     queryFn: getProjects,
   });
-
-  const { data: teams } = useQuery({
+  const { data: teams = [] } = useQuery({
     queryKey: ['teams'],
     queryFn: getTeams,
   });
 
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [projectId, setProjectId] = useState('');
+  const [severity, setSeverity] = useState('P2 - Major');
+  const [priority, setPriority] = useState('MEDIUM');
+  const [steps, setSteps] = useState('');
+  const [environment, setEnvironment] = useState('production');
+  const [technicalLogs, setTechnicalLogs] = useState('');
+  const [teamId, setTeamId] = useState('');
+  const [preview, setPreview] = useState<SinglePredictResult | null>(null);
+  const [isPredicting, setIsPredicting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
   useEffect(() => {
-    if (projects && projects.length > 0 && !projectId) {
+    if (!projectId && projects.length > 0) {
       setProjectId(projects[0].id);
     }
   }, [projects, projectId]);
 
-  // Debounced live prediction preview
   useEffect(() => {
-    if (description.trim().length < 15) {
-      setPredictionPreview(null);
+    const text = `${title} ${description}`.trim();
+    if (text.length < 18) {
+      setPreview(null);
       return;
     }
-
     const timer = setTimeout(async () => {
       setIsPredicting(true);
       try {
         const res = await predictSingleIssue({
-          subject: title,
-          description,
+          subject: title || undefined,
+          description: description || title,
           project_id: projectId || undefined,
         });
-        setPredictionPreview(res);
+        setPreview(res);
       } catch {
-        // Degraded or quiet fallback
+        // Preview is optional; don't block submission
       } finally {
         setIsPredicting(false);
       }
-    }, 600);
-
+    }, 450);
     return () => clearTimeout(timer);
   }, [title, description, projectId]);
 
-  const createMutation = useMutation({
-    mutationFn: createIssue,
-    onSuccess: (data) => {
-      navigate(`/issues/${data.id}`);
+  const mutation = useMutation({
+    mutationFn: () =>
+      createIssue({
+        title: title.trim(),
+        description: description.trim(),
+        project_id: projectId,
+        severity,
+        priority,
+        steps_to_reproduce: steps.trim() || undefined,
+        environment: environment || undefined,
+        technical_logs: technicalLogs.trim() || undefined,
+        team_id: teamId || undefined,
+      }),
+    onSuccess: (created) => {
+      queryClient.invalidateQueries({ queryKey: ['issues'] });
+      queryClient.invalidateQueries({ queryKey: ['review-queue'] });
+      queryClient.invalidateQueries({ queryKey: ['analytics-summary'] });
+      navigate(`/issues/${created.id}`);
     },
     onError: (err: any) => {
-      setError(err.message || 'Failed to create issue.');
+      setError(err.message || 'Could not create issue.');
     },
   });
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (!title || !description || !projectId) {
-      setError('Please provide title, description, and target project.');
+    if (!projectId) {
+      setError('Select a project before submitting.');
       return;
     }
-
-    createMutation.mutate({
-      title,
-      description,
-      project_id: projectId,
-      severity,
-      priority,
-      steps_to_reproduce: steps || undefined,
-      expected_behavior: expected || undefined,
-      actual_behavior: actual || undefined,
-      environment: environment || undefined,
-      technical_logs: technicalLogs || undefined,
-    });
+    mutation.mutate();
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
-      <div className="border-b border-slate-200 dark:border-slate-800 pb-3">
-        <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
-          Report New Software Defect
-        </h2>
-        <p className="text-xs text-slate-500 dark:text-slate-400">
-          Individual bug submission with real-time classification and duplicate
-          detection
-        </p>
-      </div>
+    <div>
+      <SectionHeader
+        title="New issue"
+        description="Submit a single bug report. Routing predictions and duplicate checks update live as you type."
+        action={
+          <Link to="/issues">
+            <Button variant="ghost" size="sm">
+              <ArrowLeft className="w-3.5 h-3.5" />
+              Back to issues
+            </Button>
+          </Link>
+        }
+      />
 
       {error && (
-        <div className="p-3 rounded-lg bg-red-950/50 border border-red-800 text-red-300 text-xs flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0" />
+        <div className="mb-4 px-3 py-2 rounded-md bg-red-50 border border-red-200 text-red-700 text-[12px] flex items-center gap-2">
+          <AlertCircle className="w-3.5 h-3.5 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
-      {/* Real-time Triage Suggestion Banner */}
-      {predictionPreview && (
-        <div className="p-4 rounded-xl bg-slate-900 border border-brand-500/30 text-slate-200 shadow-md space-y-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-xs font-semibold text-brand-400">
-              <Cpu className="w-4 h-4" />
-              <span>Intelligent Routing Suggestion</span>
-              <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 font-mono">
-                {predictionPreview.engine}
-              </span>
-            </div>
-            <div className="text-xs font-mono">
-              Confidence:{' '}
-              <span
-                className={
-                  predictionPreview.confidence_level === 'HIGH'
-                    ? 'text-emerald-400 font-bold'
-                    : 'text-amber-400 font-bold'
-                }
-              >
-                {(predictionPreview.confidence_score * 100).toFixed(1)}% (
-                {predictionPreview.confidence_level})
-              </span>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-4 text-xs">
-            <div>
-              <span className="text-slate-400">Recommended Team: </span>
-              <span className="font-semibold text-slate-100">
-                {predictionPreview.predicted_team}
-              </span>
-            </div>
-            <div>
-              <span className="text-slate-400">Estimated SLA: </span>
-              <span className="font-mono text-slate-100">
-                {predictionPreview.sla_hours}h
-              </span>
-            </div>
-          </div>
-
-          {/* Duplicate Warnings */}
-          {predictionPreview.potential_duplicates.length > 0 && (
-            <div className="p-2.5 rounded-lg bg-amber-950/40 border border-amber-800/60 text-amber-300 text-xs space-y-1.5">
-              <div className="flex items-center gap-1.5 font-semibold text-amber-400">
-                <Copy className="w-3.5 h-3.5" />
-                <span>
-                  Potential Duplicate Issues Detected (
-                  {predictionPreview.potential_duplicates.length}):
-                </span>
-              </div>
-              <ul className="space-y-1">
-                {predictionPreview.potential_duplicates.map((dup) => (
-                  <li
-                    key={dup.issue_id}
-                    className="flex items-center justify-between text-[11px]"
-                  >
-                    <span>
-                      <strong className="font-mono text-amber-200">
-                        {dup.issue_key}
-                      </strong>
-                      : {dup.title}
-                    </span>
-                    <span className="text-slate-400 font-mono">
-                      {(dup.similarity_score * 100).toFixed(0)}% match
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {/* Stacktrace parser warning */}
-          {predictionPreview.stacktrace_analysis.has_trace && (
-            <div className="flex items-center gap-2 text-xs text-slate-300 font-mono bg-slate-950/60 p-2 rounded border border-slate-800">
-              <Terminal className="w-3.5 h-3.5 text-blue-400" />
-              <span>
-                Detected Exception:{' '}
-                {predictionPreview.stacktrace_analysis.detected_exception ||
-                  'Runtime Error'}
-              </span>
-              {predictionPreview.stacktrace_analysis.source_file && (
-                <span className="text-slate-400">
-                  at {predictionPreview.stacktrace_analysis.source_file}:
-                  {predictionPreview.stacktrace_analysis.line_number}
-                </span>
-              )}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Main Form */}
       <form
         onSubmit={handleSubmit}
-        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 shadow-xs space-y-4"
+        className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start"
       >
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <Panel className="lg:col-span-2 p-5 space-y-4">
           <div>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-              Issue Title *
+            <label className="block text-[12px] font-medium text-zinc-700 mb-1">
+              Title
             </label>
             <input
               type="text"
               required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. PostgreSQL connection pool exhausted during peak queries"
-              className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-lg text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-brand-500"
+              placeholder="e.g. OAuth callback returns 500 when state token is expired"
+              className={InputClass}
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-              Project *
+            <label className="block text-[12px] font-medium text-zinc-700 mb-1">
+              Description
             </label>
-            <select
+            <textarea
               required
-              value={projectId}
-              onChange={(e) => setProjectId(e.target.value)}
-              className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-lg text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-brand-500"
-            >
-              {projects?.map((p) => (
-                <option key={p.id} value={p.id}>
-                  [{p.key}] {p.name}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        <div>
-          <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-            Detailed Bug Description *
-          </label>
-          <textarea
-            required
-            rows={5}
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="Describe the failure mode, impacted components, user symptoms, and context..."
-            className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-lg text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-brand-500 font-sans"
-          />
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-              Severity
-            </label>
-            <select
-              value={severity}
-              onChange={(e) => setSeverity(e.target.value)}
-              className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-lg text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-brand-500"
-            >
-              <option value="P0 - Blocker">
-                P0 - Blocker (Outage / Security)
-              </option>
-              <option value="P1 - Critical">
-                P1 - Critical (Core feature down)
-              </option>
-              <option value="P2 - Major">P2 - Major (Normal defect)</option>
-              <option value="P3 - Minor">P3 - Minor (Cosmetic / Low)</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-              Priority
-            </label>
-            <select
-              value={priority}
-              onChange={(e) => setPriority(e.target.value)}
-              className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-lg text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-brand-500"
-            >
-              <option value="URGENT">Urgent</option>
-              <option value="HIGH">High</option>
-              <option value="MEDIUM">Medium</option>
-              <option value="LOW">Low</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-              Environment
-            </label>
-            <input
-              type="text"
-              value={environment}
-              onChange={(e) => setEnvironment(e.target.value)}
-              placeholder="e.g. Production, Staging, v2.4.0"
-              className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-lg text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-brand-500"
+              rows={5}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Describe what failed, who is affected, and any recent changes."
+              className={TextareaClass}
             />
           </div>
-        </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-              Steps to Reproduce
+            <label className="block text-[12px] font-medium text-zinc-700 mb-1">
+              Steps to reproduce{' '}
+              <span className="text-zinc-400 font-normal">(optional)</span>
             </label>
             <textarea
               rows={3}
               value={steps}
               onChange={(e) => setSteps(e.target.value)}
-              placeholder="1. Navigate to billing checkout&#10;2. Click submit button&#10;3. Observe 500 error"
-              className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-lg text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-brand-500"
+              placeholder="1. Open login page&#10;2. Expire session cookie&#10;3. Complete SSO redirect"
+              className={TextareaClass}
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-              Technical Logs / Stack Trace
+            <label className="block text-[12px] font-medium text-zinc-700 mb-1">
+              Logs / stack trace{' '}
+              <span className="text-zinc-400 font-normal">(optional)</span>
             </label>
             <textarea
               rows={3}
               value={technicalLogs}
               onChange={(e) => setTechnicalLogs(e.target.value)}
-              placeholder="Paste exception backtrace or error output..."
-              className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-lg text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-brand-500 font-mono"
+              placeholder="Paste relevant error output or traceback…"
+              className={`${TextareaClass} font-mono text-[12px]`}
             />
           </div>
-        </div>
 
-        <div className="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end gap-3">
-          <Link
-            to="/issues"
-            className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition-colors"
-          >
-            Cancel
-          </Link>
-          <button
-            type="submit"
-            disabled={createMutation.isPending}
-            className="px-5 py-2 bg-brand-600 hover:bg-brand-500 disabled:opacity-50 text-white font-medium text-xs rounded-lg transition-colors flex items-center gap-1.5 shadow-xs"
-          >
-            {createMutation.isPending
-              ? 'Logging issue...'
-              : 'Submit Issue & Route'}
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
-        </div>
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 pt-1">
+            <div>
+              <label className="block text-[11px] font-medium text-zinc-600 mb-1">
+                Project
+              </label>
+              <select
+                value={projectId}
+                onChange={(e) => setProjectId(e.target.value)}
+                className={`${SelectClass} w-full`}
+              >
+                {projects.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.key} — {p.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-medium text-zinc-600 mb-1">
+                Severity
+              </label>
+              <select
+                value={severity}
+                onChange={(e) => setSeverity(e.target.value)}
+                className={`${SelectClass} w-full`}
+              >
+                <option value="P0 - Blocker">P0 - Blocker</option>
+                <option value="P1 - Critical">P1 - Critical</option>
+                <option value="P2 - Major">P2 - Major</option>
+                <option value="P3 - Minor">P3 - Minor</option>
+                <option value="P4 - Trivial">P4 - Trivial</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-medium text-zinc-600 mb-1">
+                Priority
+              </label>
+              <select
+                value={priority}
+                onChange={(e) => setPriority(e.target.value)}
+                className={`${SelectClass} w-full`}
+              >
+                <option value="URGENT">Urgent</option>
+                <option value="HIGH">High</option>
+                <option value="MEDIUM">Medium</option>
+                <option value="LOW">Low</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-medium text-zinc-600 mb-1">
+                Environment
+              </label>
+              <select
+                value={environment}
+                onChange={(e) => setEnvironment(e.target.value)}
+                className={`${SelectClass} w-full`}
+              >
+                <option value="production">Production</option>
+                <option value="staging">Staging</option>
+                <option value="development">Development</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="pt-3 border-t border-zinc-200 flex items-center justify-between gap-3">
+            <select
+              value={teamId}
+              onChange={(e) => setTeamId(e.target.value)}
+              className={SelectClass}
+            >
+              <option value="">Auto-route using classifier</option>
+              {teams.map((t) => (
+                <option key={t.id} value={t.id}>
+                  Assign: {t.name}
+                </option>
+              ))}
+            </select>
+
+            <Button
+              type="submit"
+              variant="primary"
+              disabled={mutation.isPending}
+            >
+              {mutation.isPending ? 'Submitting…' : 'Submit issue'}
+            </Button>
+          </div>
+        </Panel>
+
+        {/* Live routing preview */}
+        <Panel className="p-4 space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-[13px] font-semibold text-zinc-900">
+              Routing preview
+            </h2>
+            {isPredicting && (
+              <span className="text-[11px] text-zinc-400">Analyzing…</span>
+            )}
+          </div>
+
+          {!preview ? (
+            <p className="text-[12px] text-zinc-500 leading-relaxed">
+              Type a title and description (18+ characters) to preview the
+              predicted engineering team, uncertainty score, and potential
+              duplicates.
+            </p>
+          ) : (
+            <div className="space-y-4">
+              <div>
+                <div className="text-[11px] text-zinc-500 mb-1">
+                  Suggested team
+                </div>
+                <div className="text-[13px] font-medium text-zinc-900">
+                  {preview.predicted_team}
+                </div>
+                <div className="flex items-center gap-2 mt-2">
+                  <Badge tone={confidenceTone(preview.confidence_level)} mono>
+                    {Math.round(preview.confidence_score * 100)}% conf
+                  </Badge>
+                  <Badge tone="neutral" mono>
+                    {Math.round(preview.uncertainty_score * 100)}% entropy
+                  </Badge>
+                </div>
+                <div className="text-[11px] text-zinc-500 mt-2 font-mono">
+                  {preview.engine} · {preview.latency_ms.toFixed(1)} ms
+                </div>
+              </div>
+
+              {preview.top_alternatives?.length > 0 && (
+                <div className="pt-3 border-t border-zinc-200">
+                  <div className="text-[11px] font-medium text-zinc-500 mb-1.5">
+                    Alternatives
+                  </div>
+                  <div className="space-y-1.5">
+                    {preview.top_alternatives.slice(0, 3).map((alt) => (
+                      <div
+                        key={alt.team}
+                        className="flex items-center justify-between gap-2 text-[12px]"
+                      >
+                        <span className="text-zinc-700 truncate">
+                          {alt.team}
+                        </span>
+                        <span className="font-mono text-[11px] text-zinc-500 tabular-nums shrink-0">
+                          {Math.round(alt.confidence * 100)}%
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {preview.top_keywords?.length > 0 && (
+                <div className="pt-3 border-t border-zinc-200">
+                  <div className="text-[11px] font-medium text-zinc-500 mb-1.5">
+                    Signal terms
+                  </div>
+                  <div className="flex flex-wrap gap-1">
+                    {preview.top_keywords.slice(0, 6).map((kw) => (
+                      <Badge key={kw.word} mono>
+                        {kw.word}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {preview.potential_duplicates?.length > 0 && (
+                <div className="pt-3 border-t border-zinc-200">
+                  <div className="text-[11px] font-medium text-zinc-500 mb-1.5">
+                    Possible duplicates
+                  </div>
+                  <div className="space-y-1.5">
+                    {preview.potential_duplicates.slice(0, 3).map((dup) => (
+                      <Link
+                        key={dup.issue_id}
+                        to={`/issues/${dup.issue_id}`}
+                        className="block p-2 rounded border border-zinc-200 hover:bg-zinc-50 text-[12px]"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-mono text-[11px] text-zinc-500">
+                            {dup.issue_key}
+                          </span>
+                          <span className="font-mono text-[11px] text-zinc-500 tabular-nums">
+                            {Math.round(dup.similarity_score * 100)}%
+                          </span>
+                        </div>
+                        <div className="text-zinc-800 truncate mt-0.5">
+                          {dup.title}
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </Panel>
       </form>
     </div>
   );

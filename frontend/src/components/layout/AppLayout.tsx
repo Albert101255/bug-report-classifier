@@ -5,12 +5,14 @@ import { TopBar } from './TopBar';
 
 export const AppLayout: React.FC = () => {
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-slate-50 dark:bg-slate-950">
+    <div className="min-h-screen flex bg-[#fafafa] text-zinc-900">
       <Sidebar />
-      <div className="flex flex-col flex-1 h-full overflow-hidden">
+      <div className="flex-1 flex flex-col min-w-0">
         <TopBar />
-        <main className="flex-1 overflow-y-auto p-6">
-          <Outlet />
+        <main className="flex-1 overflow-y-auto">
+          <div className="max-w-[1180px] mx-auto px-6 py-6">
+            <Outlet />
+          </div>
         </main>
       </div>
     </div>

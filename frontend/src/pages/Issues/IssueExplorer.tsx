@@ -1,251 +1,239 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Link, useNavigate } from 'react-router-dom';
+import { Search, Plus, ListTodo } from 'lucide-react';
+import { getTeams, listIssues } from '../../api';
 import {
-  Search,
-  Filter,
-  PlusCircle,
-  ChevronLeft,
-  ChevronRight,
-  Clock,
-  Tag,
-  Shield,
-  Layers,
-  CheckCircle2,
-} from 'lucide-react';
-import { listIssues, getTeams } from '../../api';
-import type { IssueStatus, IssueSeverity } from '../../types';
+  Badge,
+  Button,
+  EmptyState,
+  InputClass,
+  Panel,
+  SectionHeader,
+  SelectClass,
+  formatRelativeDate,
+  severityTone,
+  statusTone,
+} from '../../components/ui/primitives';
+
+const STATUSES = [
+  'NEW',
+  'TRIAGE',
+  'IN_PROGRESS',
+  'FIXED',
+  'VERIFICATION',
+  'CLOSED',
+  'REOPENED',
+];
+
+const SEVERITIES = [
+  'P0 - Blocker',
+  'P1 - Critical',
+  'P2 - Major',
+  'P3 - Minor',
+  'P4 - Trivial',
+];
 
 export const IssueExplorer: React.FC = () => {
-  const navigate = useNavigate();
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<string>('');
-  const [severityFilter, setSeverityFilter] = useState<string>('');
-  const [teamFilter, setTeamFilter] = useState<string>('');
+  const [status, setStatus] = useState('');
+  const [severity, setSeverity] = useState('');
+  const [teamId, setTeamId] = useState('');
   const [page, setPage] = useState(1);
 
-  const { data: teams } = useQuery({
-    queryKey: ['teams_list'],
+  const { data: teams = [] } = useQuery({
+    queryKey: ['teams'],
     queryFn: getTeams,
   });
 
-  const {
-    data: issuesData,
-    isLoading,
-    isPlaceholderData,
-  } = useQuery({
-    queryKey: [
-      'issues',
-      { search, statusFilter, severityFilter, teamFilter, page },
-    ],
+  const { data, isLoading } = useQuery({
+    queryKey: ['issues', { search, status, severity, teamId, page }],
     queryFn: () =>
       listIssues({
-        search: search || undefined,
-        status: statusFilter || undefined,
-        severity: severityFilter || undefined,
-        team_id: teamFilter || undefined,
+        search: search.trim() || undefined,
+        status: status || undefined,
+        severity: severity || undefined,
+        team_id: teamId || undefined,
         page,
         page_size: 20,
       }),
   });
 
-  const getSeverityBadge = (severity: string) => {
-    switch (severity) {
-      case 'P0 - Blocker':
-        return 'bg-red-500/15 text-red-500 border-red-500/30';
-      case 'P1 - Critical':
-        return 'bg-amber-500/15 text-amber-500 border-amber-500/30';
-      case 'P2 - Major':
-        return 'bg-blue-500/15 text-blue-500 border-blue-500/30';
-      default:
-        return 'bg-slate-500/15 text-slate-400 border-slate-500/30';
-    }
-  };
-
-  const getStatusBadge = (status: IssueStatus) => {
-    switch (status) {
-      case 'NEW':
-        return 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300';
-      case 'TRIAGE':
-        return 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-400';
-      case 'IN_PROGRESS':
-        return 'bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-400';
-      case 'FIXED':
-      case 'VERIFICATION':
-        return 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-400';
-      case 'CLOSED':
-        return 'bg-slate-200 text-slate-800 dark:bg-slate-800/80 dark:text-slate-400';
-      case 'REOPENED':
-        return 'bg-purple-100 text-purple-800 dark:bg-purple-950/60 dark:text-purple-400';
-    }
-  };
+  const issues = data?.items ?? [];
 
   return (
-    <div className="space-y-4">
-      {/* Header and Action */}
-      <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
-        <div>
-          <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
-            Issue Explorer
-          </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Search, filter, and inspect tracked software defects
-          </p>
-        </div>
-        <Link
-          to="/issues/new"
-          className="px-3.5 py-2 text-xs font-medium rounded-lg bg-brand-600 hover:bg-brand-500 text-white flex items-center gap-1.5 transition-colors shadow-xs"
-        >
-          <PlusCircle className="w-3.5 h-3.5" />
-          Create Bug Report
-        </Link>
-      </div>
+    <div>
+      <SectionHeader
+        title="Issues"
+        description={
+          data ? `${data.total} total issue${data.total === 1 ? '' : 's'}` : 'Search and filter tracked defects.'
+        }
+        action={
+          <Link to="/issues/new">
+            <Button variant="primary" size="sm">
+              <Plus className="w-3.5 h-3.5" />
+              New issue
+            </Button>
+          </Link>
+        }
+      />
 
-      {/* Filter and Search Bar */}
-      <div className="p-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl flex flex-wrap items-center gap-3 shadow-xs">
-        <div className="relative flex-1 min-w-[220px]">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+      {/* Filter toolbar */}
+      <div className="flex flex-wrap items-center gap-2 mb-4">
+        <div className="relative flex-1 min-w-[220px] max-w-sm">
+          <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
-            placeholder="Search by title, key, or description..."
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
               setPage(1);
             }}
-            className="w-full pl-9 pr-3 py-1.5 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-lg text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-brand-500"
+            placeholder="Search by key, title, or description…"
+            className={`${InputClass} pl-8`}
           />
         </div>
 
         <select
-          value={statusFilter}
+          value={status}
           onChange={(e) => {
-            setStatusFilter(e.target.value);
+            setStatus(e.target.value);
             setPage(1);
           }}
-          className="px-2.5 py-1.5 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-lg text-xs text-slate-700 dark:text-slate-300 focus:outline-none"
+          className={SelectClass}
         >
-          <option value="">All Statuses</option>
-          <option value="NEW">New</option>
-          <option value="TRIAGE">Triage</option>
-          <option value="IN_PROGRESS">In Progress</option>
-          <option value="FIXED">Fixed</option>
-          <option value="VERIFICATION">Verification</option>
-          <option value="CLOSED">Closed</option>
-          <option value="REOPENED">Reopened</option>
-        </select>
-
-        <select
-          value={severityFilter}
-          onChange={(e) => {
-            setSeverityFilter(e.target.value);
-            setPage(1);
-          }}
-          className="px-2.5 py-1.5 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-lg text-xs text-slate-700 dark:text-slate-300 focus:outline-none"
-        >
-          <option value="">All Severities</option>
-          <option value="P0 - Blocker">P0 - Blocker</option>
-          <option value="P1 - Critical">P1 - Critical</option>
-          <option value="P2 - Major">P2 - Major</option>
-          <option value="P3 - Minor">P3 - Minor</option>
-        </select>
-
-        <select
-          value={teamFilter}
-          onChange={(e) => {
-            setTeamFilter(e.target.value);
-            setPage(1);
-          }}
-          className="px-2.5 py-1.5 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-lg text-xs text-slate-700 dark:text-slate-300 focus:outline-none"
-        >
-          <option value="">All Teams</option>
-          {teams?.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.code} - {t.name}
+          <option value="">All statuses</option>
+          {STATUSES.map((s) => (
+            <option key={s} value={s}>
+              {s.replace('_', ' ')}
             </option>
           ))}
         </select>
+
+        <select
+          value={severity}
+          onChange={(e) => {
+            setSeverity(e.target.value);
+            setPage(1);
+          }}
+          className={SelectClass}
+        >
+          <option value="">All severities</option>
+          {SEVERITIES.map((s) => (
+            <option key={s} value={s}>
+              {s}
+            </option>
+          ))}
+        </select>
+
+        <select
+          value={teamId}
+          onChange={(e) => {
+            setTeamId(e.target.value);
+            setPage(1);
+          }}
+          className={SelectClass}
+        >
+          <option value="">All teams</option>
+          {teams.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.code}
+            </option>
+          ))}
+        </select>
+
+        {(search || status || severity || teamId) && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setSearch('');
+              setStatus('');
+              setSeverity('');
+              setTeamId('');
+              setPage(1);
+            }}
+          >
+            Clear
+          </Button>
+        )}
       </div>
 
-      {/* Issues Table */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden shadow-xs">
+      {/* Dense table */}
+      <Panel className="overflow-hidden">
         {isLoading ? (
-          <div className="p-8 text-center text-slate-400 text-xs">
-            Loading issues...
+          <div className="px-4 py-10 text-center text-[13px] text-zinc-500">
+            Loading issues…
           </div>
-        ) : issuesData?.items.length === 0 ? (
-          <div className="p-12 text-center">
-            <CheckCircle2 className="w-8 h-8 text-slate-400 mx-auto mb-2" />
-            <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-200">
-              No bug reports found
-            </h3>
-            <p className="text-xs text-slate-500 mt-1">
-              Adjust your search filters or submit a new bug report.
-            </p>
-          </div>
+        ) : issues.length === 0 ? (
+          <EmptyState
+            icon={<ListTodo className="w-4 h-4" />}
+            title="No matching issues"
+            description="Adjust your filters or file a new bug report."
+            action={
+              <Link to="/issues/new">
+                <Button variant="primary" size="sm">
+                  New issue
+                </Button>
+              </Link>
+            }
+          />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
+            <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50 text-slate-500 font-medium">
-                  <th className="py-2.5 px-4 w-28">Issue Key</th>
-                  <th className="py-2.5 px-4">Title</th>
-                  <th className="py-2.5 px-4 w-28">Status</th>
-                  <th className="py-2.5 px-4 w-28">Severity</th>
-                  <th className="py-2.5 px-4 w-48">Responsible Team</th>
-                  <th className="py-2.5 px-4 w-36">Assignee</th>
-                  <th className="py-2.5 px-4 w-28">Created</th>
+                <tr className="border-b border-zinc-200 bg-zinc-50 text-[11px] font-medium text-zinc-500">
+                  <th className="py-2 pl-4 pr-3 w-28">Key</th>
+                  <th className="py-2 px-3">Title</th>
+                  <th className="py-2 px-3 w-24">Severity</th>
+                  <th className="py-2 px-3 w-28">Status</th>
+                  <th className="py-2 px-3 w-28">Team</th>
+                  <th className="py-2 px-3 w-24">Triage</th>
+                  <th className="py-2 pl-3 pr-4 w-24 text-right">Updated</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
-                {issuesData?.items.map((issue) => (
+              <tbody className="divide-y divide-zinc-200 text-[13px]">
+                {issues.map((issue) => (
                   <tr
                     key={issue.id}
-                    onClick={() => navigate(`/issues/${issue.id}`)}
-                    className="hover:bg-slate-50 dark:hover:bg-slate-800/40 cursor-pointer transition-colors"
+                    className="hover:bg-zinc-50 transition-colors"
                   >
-                    <td className="py-2.5 px-4 font-mono font-medium text-brand-600 dark:text-brand-400">
-                      {issue.issue_key}
-                    </td>
-                    <td className="py-2.5 px-4 font-medium text-slate-900 dark:text-slate-100 truncate max-w-xs">
-                      {issue.title}
-                    </td>
-                    <td className="py-2.5 px-4">
-                      <span
-                        className={`inline-block px-2 py-0.5 rounded text-[10px] font-semibold tracking-wide ${getStatusBadge(
-                          issue.status,
-                        )}`}
+                    <td className="py-2.5 pl-4 pr-3 font-mono text-[12px] text-zinc-500 whitespace-nowrap">
+                      <Link
+                        to={`/issues/${issue.id}`}
+                        className="hover:text-zinc-900"
                       >
-                        {issue.status}
-                      </span>
+                        {issue.issue_key}
+                      </Link>
                     </td>
-                    <td className="py-2.5 px-4">
-                      <span
-                        className={`inline-block px-1.5 py-0.5 rounded border text-[10px] font-mono font-medium ${getSeverityBadge(
-                          issue.severity,
-                        )}`}
+                    <td className="py-2.5 px-3 max-w-[420px]">
+                      <Link
+                        to={`/issues/${issue.id}`}
+                        className="text-zinc-900 font-medium hover:underline truncate block"
                       >
+                        {issue.title}
+                      </Link>
+                    </td>
+                    <td className="py-2.5 px-3 whitespace-nowrap">
+                      <Badge tone={severityTone(issue.severity)}>
                         {issue.severity.split(' ')[0]}
-                      </span>
+                      </Badge>
                     </td>
-                    <td className="py-2.5 px-4 text-slate-600 dark:text-slate-300 truncate">
-                      {issue.team ? (
-                        issue.team.name
-                      ) : (
-                        <span className="text-amber-500 italic">
-                          Needs Triage
-                        </span>
-                      )}
+                    <td className="py-2.5 px-3 whitespace-nowrap">
+                      <Badge tone={statusTone(issue.status)}>
+                        {issue.status.replace('_', ' ')}
+                      </Badge>
                     </td>
-                    <td className="py-2.5 px-4 text-slate-500 dark:text-slate-400 truncate">
-                      {issue.assignee ? (
-                        issue.assignee.full_name
-                      ) : (
-                        <span className="text-slate-400">Unassigned</span>
-                      )}
+                    <td className="py-2.5 px-3 font-mono text-[11px] text-zinc-600 whitespace-nowrap">
+                      {issue.team?.code || issue.recommended_team?.code || '—'}
                     </td>
-                    <td className="py-2.5 px-4 text-slate-400 text-[11px] font-mono">
-                      {new Date(issue.created_at).toLocaleDateString()}
+                    <td className="py-2.5 px-3 whitespace-nowrap">
+                      <Badge tone={statusTone(issue.triage_status)}>
+                        {issue.triage_status}
+                      </Badge>
+                    </td>
+                    <td className="py-2.5 pl-3 pr-4 text-right text-[12px] text-zinc-500 tabular-nums whitespace-nowrap">
+                      {formatRelativeDate(issue.updated_at)}
                     </td>
                   </tr>
                 ))}
@@ -254,34 +242,30 @@ export const IssueExplorer: React.FC = () => {
           </div>
         )}
 
-        {/* Pagination Footer */}
-        {issuesData && issuesData.total_pages > 1 && (
-          <div className="p-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500">
-            <span>
-              Showing {issuesData.items.length} of {issuesData.total} issues
+        {data && data.total_pages > 1 && (
+          <div className="px-4 py-2.5 border-t border-zinc-200 bg-zinc-50 flex items-center justify-between text-[12px] text-zinc-600">
+            <span className="tabular-nums">
+              Page {data.page} of {data.total_pages}
             </span>
-            <div className="flex items-center gap-2">
-              <button
+            <div className="flex items-center gap-1.5">
+              <Button
+                size="sm"
                 disabled={page <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="p-1.5 rounded border border-slate-300 dark:border-slate-700 disabled:opacity-40 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
               >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-              <span className="font-mono">
-                Page {page} of {issuesData.total_pages}
-              </span>
-              <button
-                disabled={page >= issuesData.total_pages}
+                Previous
+              </Button>
+              <Button
+                size="sm"
+                disabled={page >= data.total_pages}
                 onClick={() => setPage((p) => p + 1)}
-                className="p-1.5 rounded border border-slate-300 dark:border-slate-700 disabled:opacity-40 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
               >
-                <ChevronRight className="w-4 h-4" />
-              </button>
+                Next
+              </Button>
             </div>
           </div>
         )}
-      </div>
+      </Panel>
     </div>
   );
 };

@@ -31,8 +31,8 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-slate-950 flex items-center justify-center text-slate-400 text-xs font-mono">
-        Loading workspace session...
+      <div className="min-h-screen bg-[#fafafa] flex items-center justify-center text-zinc-500 text-[13px]">
+        Loading workspace…
       </div>
     );
   }
@@ -49,7 +49,7 @@ const RoleAwareIndex: React.FC = () => {
   if (user?.role === 'ORG_ADMIN') {
     return <Overview />;
   }
-  return <Navigate to="/issues/new" replace />;
+  return <Navigate to="/issues" replace />;
 };
 
 export const App: React.FC = () => {

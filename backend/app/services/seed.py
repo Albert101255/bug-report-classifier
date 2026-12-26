@@ -47,10 +47,13 @@ async def seed_initial_workspace():
             setting = Setting(
                 id=str(uuid.uuid4()),
                 organization_id=org.id,
-                confidence_high_threshold=0.25,
-                confidence_low_threshold=0.50,
-                auto_assign_enabled=True,
-                duplicate_detection_threshold=0.22,
+                key="triage_policy",
+                value={
+                    "confidence_high_threshold": 0.25,
+                    "confidence_low_threshold": 0.50,
+                    "auto_assign_enabled": True,
+                    "duplicate_detection_threshold": 0.22,
+                },
             )
             session.add(setting)
 

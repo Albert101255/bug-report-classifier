@@ -1,263 +1,193 @@
 import React from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { Inbox, ArrowRight, Plus } from 'lucide-react';
+import { getAnalyticsSummary, getReviewQueue, listIssues } from '../../api';
 import {
-  AlertTriangle,
-  CheckCircle2,
-  Inbox,
-  Flame,
-  TrendingUp,
-  Cpu,
-  Layers,
-} from 'lucide-react';
-import {
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  Tooltip,
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-} from 'recharts';
-import { getAnalyticsSummary } from '../../api';
+  Badge,
+  Button,
+  EmptyState,
+  Panel,
+  SectionHeader,
+  confidenceTone,
+  formatRelativeDate,
+  severityTone,
+  statusTone,
+} from '../../components/ui/primitives';
 
 export const Overview: React.FC = () => {
-  const {
-    data: summary,
-    isLoading,
-    error,
-  } = useQuery({
-    queryKey: ['analytics_summary'],
+  const { data: summary } = useQuery({
+    queryKey: ['analytics-summary'],
     queryFn: getAnalyticsSummary,
   });
 
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center h-64 text-slate-400 text-sm">
-        Loading operational telemetry...
-      </div>
-    );
-  }
+  const { data: queue = [] } = useQuery({
+    queryKey: ['review-queue'],
+    queryFn: getReviewQueue,
+  });
 
-  if (error) {
-    return (
-      <div className="p-4 rounded-lg bg-red-950/40 border border-red-800 text-red-300 text-sm">
-        Failed to load operational overview: {(error as Error).message}
-      </div>
-    );
-  }
+  const { data: issuesPage } = useQuery({
+    queryKey: ['issues', 'recent'],
+    queryFn: () => listIssues({ page: 1, page_size: 8 }),
+  });
 
-  const p0Count =
-    (summary?.severity_breakdown?.['P0 - Blocker'] || 0) +
-    (summary?.severity_breakdown?.['P1 - Critical'] || 0);
-  const teamWorkloadData = Object.entries(summary?.team_workload || {}).map(
-    ([team, count]) => ({
-      team: team.split(' ')[0],
-      fullName: team,
-      count,
-    }),
-  );
+  const recentIssues = issuesPage?.items ?? [];
+
+  const stats = [
+    { label: 'Total issues', value: summary?.total_issues ?? '—' },
+    { label: 'Open', value: summary?.open_issues ?? '—' },
+    { label: 'Awaiting review', value: summary?.triage_pending_count ?? queue.length },
+    {
+      label: 'Avg confidence',
+      value: summary ? `${Math.round(summary.avg_confidence * 100)}%` : '—',
+    },
+    {
+      label: 'Override rate',
+      value: summary ? `${Math.round(summary.human_override_rate * 100)}%` : '—',
+    },
+  ];
 
   return (
-    <div className="space-y-6">
-      {/* Top Banner Actions */}
-      <div className="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-slate-800">
-        <div>
-          <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
-            Engineering Triage Overview
-          </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Real-time operational queue health and classification metrics
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          <Link
-            to="/triage"
-            className="px-3.5 py-2 text-xs font-medium rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 flex items-center gap-1.5 transition-colors border border-slate-300 dark:border-slate-700"
-          >
-            <Inbox className="w-3.5 h-3.5 text-amber-500" />
-            Triage Queue ({summary?.triage_pending_count || 0})
-          </Link>
-        </div>
-      </div>
+    <div>
+      <SectionHeader
+        title="Overview"
+        description="Operational snapshot of incoming bug reports, routing confidence, and review backlog."
+        action={
+          <>
+            <Link to="/triage">
+              <Button variant="secondary" size="sm">
+                <Inbox className="w-3.5 h-3.5" />
+                Review queue ({queue.length})
+              </Button>
+            </Link>
+            <Link to="/issues/new">
+              <Button variant="primary" size="sm">
+                <Plus className="w-3.5 h-3.5" />
+                New issue
+              </Button>
+            </Link>
+          </>
+        }
+      />
 
-      {/* KPI Metric Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
-        <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
-          <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-2">
-            <span className="text-xs font-medium">Open Bugs</span>
-            <CheckCircle2 className="w-4 h-4 text-blue-500" />
-          </div>
-          <div className="text-2xl font-bold text-slate-900 dark:text-slate-100 font-mono">
-            {summary?.open_issues ?? 0}
-          </div>
-          <span className="text-[11px] text-slate-400 mt-1 block">
-            Active across all teams
-          </span>
-        </div>
-
-        <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
-          <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-2">
-            <span className="text-xs font-medium">Awaiting Triage</span>
-            <Inbox className="w-4 h-4 text-amber-500" />
-          </div>
-          <div className="text-2xl font-bold text-amber-500 font-mono">
-            {summary?.triage_pending_count ?? 0}
-          </div>
-          <span className="text-[11px] text-slate-400 mt-1 block">
-            Requires lead confirmation
-          </span>
-        </div>
-
-        <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
-          <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-2">
-            <span className="text-xs font-medium">Blocker / Critical</span>
-            <Flame className="w-4 h-4 text-red-500" />
-          </div>
-          <div className="text-2xl font-bold text-red-500 font-mono">
-            {p0Count}
-          </div>
-          <span className="text-[11px] text-slate-400 mt-1 block">
-            P0/P1 incidents
-          </span>
-        </div>
-
-        <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
-          <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-2">
-            <span className="text-xs font-medium">Classifier Confidence</span>
-            <Cpu className="w-4 h-4 text-brand-500" />
-          </div>
-          <div className="text-2xl font-bold text-slate-900 dark:text-slate-100 font-mono">
-            {summary?.avg_confidence
-              ? `${(summary.avg_confidence * 100).toFixed(1)}%`
-              : '0.0%'}
-          </div>
-          <span className="text-[11px] text-slate-400 mt-1 block">
-            TF-IDF + Logistic Regression
-          </span>
-        </div>
-
-        <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
-          <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-2">
-            <span className="text-xs font-medium">Human Override Rate</span>
-            <TrendingUp className="w-4 h-4 text-purple-500" />
-          </div>
-          <div className="text-2xl font-bold text-slate-900 dark:text-slate-100 font-mono">
-            {summary?.human_override_rate
-              ? `${summary.human_override_rate.toFixed(1)}%`
-              : '0.0%'}
-          </div>
-          <span className="text-[11px] text-slate-400 mt-1 block">
-            Audited lead corrections
-          </span>
-        </div>
-      </div>
-
-      {/* Visual Analytics Sections */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Daily Ingestion Trend */}
-        <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                Issue Ingestion Volume (7 Days)
-              </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Incoming bug reports logged per day
-              </p>
+      {/* Metric strip */}
+      <Panel className="grid grid-cols-2 sm:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-zinc-200 mb-6">
+        {stats.map((s) => (
+          <div key={s.label} className="px-4 py-3.5">
+            <div className="text-[11px] font-medium text-zinc-500">
+              {s.label}
+            </div>
+            <div className="text-[20px] font-semibold text-zinc-900 tracking-tight tabular-nums mt-0.5">
+              {s.value}
             </div>
           </div>
-          <div className="h-64 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={summary?.daily_volume_trend || []}>
-                <defs>
-                  <linearGradient id="areaGradient" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#0e8ce9" stopOpacity={0.3} />
-                    <stop offset="95%" stopColor="#0e8ce9" stopOpacity={0.0} />
-                  </linearGradient>
-                </defs>
-                <XAxis
-                  dataKey="day"
-                  stroke="#64748b"
-                  fontSize={11}
-                  tickLine={false}
-                />
-                <YAxis
-                  stroke="#64748b"
-                  fontSize={11}
-                  tickLine={false}
-                  allowDecimals={false}
-                />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: '#0f172a',
-                    borderColor: '#1e293b',
-                    borderRadius: '8px',
-                    color: '#f8fafc',
-                    fontSize: '12px',
-                  }}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="count"
-                  stroke="#0e8ce9"
-                  strokeWidth={2}
-                  fillOpacity={1}
-                  fill="url(#areaGradient)"
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
+        ))}
+      </Panel>
 
-        {/* Team Workload Allocation */}
-        <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                Team Workload Distribution
-              </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Bugs currently routed by engineering domain
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        {/* Recent issues */}
+        <Panel className="lg:col-span-2 overflow-hidden">
+          <div className="px-4 py-3 border-b border-zinc-200 flex items-center justify-between">
+            <h2 className="text-[13px] font-semibold text-zinc-900">
+              Recent issues
+            </h2>
+            <Link
+              to="/issues"
+              className="text-[12px] text-zinc-500 hover:text-zinc-900 inline-flex items-center gap-1"
+            >
+              View all <ArrowRight className="w-3 h-3" />
+            </Link>
+          </div>
+
+          {recentIssues.length === 0 ? (
+            <EmptyState
+              icon={<Inbox className="w-4 h-4" />}
+              title="No issues yet"
+              description="Submit a bug report to see automated team routing and deduplication in action."
+              action={
+                <Link to="/issues/new">
+                  <Button variant="primary" size="sm">
+                    Create first issue
+                  </Button>
+                </Link>
+              }
+            />
+          ) : (
+            <div className="divide-y divide-zinc-200">
+              {recentIssues.map((issue) => (
+                <Link
+                  key={issue.id}
+                  to={`/issues/${issue.id}`}
+                  className="flex items-center gap-3 px-4 py-2.5 hover:bg-zinc-50 transition-colors"
+                >
+                  <span className="font-mono text-[11px] text-zinc-500 w-20 shrink-0">
+                    {issue.issue_key}
+                  </span>
+                  <span className="text-[13px] text-zinc-900 font-medium truncate flex-1">
+                    {issue.title}
+                  </span>
+                  <Badge tone={severityTone(issue.severity)}>
+                    {issue.severity.split(' ')[0]}
+                  </Badge>
+                  <Badge tone={statusTone(issue.status)}>
+                    {issue.status.replace('_', ' ')}
+                  </Badge>
+                  <span className="text-[11px] text-zinc-400 tabular-nums w-14 text-right shrink-0">
+                    {formatRelativeDate(issue.created_at)}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          )}
+        </Panel>
+
+        {/* Review queue preview */}
+        <Panel className="overflow-hidden">
+          <div className="px-4 py-3 border-b border-zinc-200 flex items-center justify-between">
+            <h2 className="text-[13px] font-semibold text-zinc-900">
+              Needs human review
+            </h2>
+            <Link
+              to="/triage"
+              className="text-[12px] text-zinc-500 hover:text-zinc-900"
+            >
+              Open queue
+            </Link>
+          </div>
+
+          {queue.length === 0 ? (
+            <div className="px-4 py-8 text-center">
+              <p className="text-[13px] font-medium text-zinc-800">
+                All caught up
+              </p>
+              <p className="text-[12px] text-zinc-500 mt-1">
+                No low-confidence predictions are waiting for approval.
               </p>
             </div>
-          </div>
-          <div className="h-64 w-full">
-            {teamWorkloadData.length === 0 ? (
-              <div className="h-full flex items-center justify-center text-slate-400 text-xs">
-                No bugs assigned to teams yet.
-              </div>
-            ) : (
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={teamWorkloadData}>
-                  <XAxis
-                    dataKey="team"
-                    stroke="#64748b"
-                    fontSize={10}
-                    tickLine={false}
-                  />
-                  <YAxis
-                    stroke="#64748b"
-                    fontSize={11}
-                    tickLine={false}
-                    allowDecimals={false}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: '#0f172a',
-                      borderColor: '#1e293b',
-                      borderRadius: '8px',
-                      color: '#f8fafc',
-                      fontSize: '12px',
-                    }}
-                  />
-                  <Bar dataKey="count" fill="#38a8f8" radius={[4, 4, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            )}
-          </div>
-        </div>
+          ) : (
+            <div className="divide-y divide-zinc-200">
+              {queue.slice(0, 6).map((item) => (
+                <Link
+                  key={item.id}
+                  to="/triage"
+                  className="block px-4 py-2.5 hover:bg-zinc-50 transition-colors"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[12px] font-medium text-zinc-900 truncate">
+                      {item.title || item.subject || item.bug_description}
+                    </span>
+                    <Badge tone={confidenceTone(item.confidence_level)} mono>
+                      {Math.round(item.confidence_score * 100)}%
+                    </Badge>
+                  </div>
+                  <div className="text-[11px] text-zinc-500 mt-0.5 truncate">
+                    Suggested: {item.predicted_team}
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
+        </Panel>
       </div>
     </div>
   );

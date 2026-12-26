@@ -1,70 +1,35 @@
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
-  BarChart,
   Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
   XAxis,
   YAxis,
-  Tooltip,
-  ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell,
-  LineChart,
-  Line,
 } from 'recharts';
 import { getAnalyticsSummary } from '../../api';
-
-const COLORS = [
-  '#ef4444',
-  '#f59e0b',
-  '#3b82f6',
-  '#10b981',
-  '#8b5cf6',
-  '#64748b',
-];
+import { Panel, SectionHeader } from '../../components/ui/primitives';
 
 export const Analytics: React.FC = () => {
-  const {
-    data: summary,
-    isLoading,
-    error,
-  } = useQuery({
-    queryKey: ['analytics_summary'],
+  const { data: summary, isLoading } = useQuery({
+    queryKey: ['analytics-summary'],
     queryFn: getAnalyticsSummary,
   });
 
-  if (isLoading) {
+  if (isLoading || !summary) {
     return (
-      <div className="flex items-center justify-center h-64 text-slate-400 text-sm">
-        Loading analytics telemetry...
+      <div>
+        <SectionHeader title="Analytics" />
+        <div className="py-12 text-center text-[13px] text-zinc-500">
+          Loading metrics…
+        </div>
       </div>
     );
   }
 
-  if (error) {
-    return (
-      <div className="p-4 rounded-lg bg-red-950/40 border border-red-800 text-red-300 text-sm">
-        Failed to load analytics: {(error as Error).message}
-      </div>
-    );
-  }
-
-  const severityData = Object.entries(summary?.severity_breakdown || {}).map(
-    ([name, value]) => ({
-      name,
-      value,
-    }),
-  );
-
-  const statusData = Object.entries(summary?.status_breakdown || {}).map(
-    ([name, value]) => ({
-      name,
-      value,
-    }),
-  );
-
-  const teamData = Object.entries(summary?.team_workload || {}).map(
+  const teamData = Object.entries(summary.team_workload || {}).map(
     ([name, count]) => ({
       name: name.split(' ')[0],
       fullName: name,
@@ -72,148 +37,133 @@ export const Analytics: React.FC = () => {
     }),
   );
 
+  const severityRows = Object.entries(summary.severity_breakdown || {});
+  const statusRows = Object.entries(summary.status_breakdown || {});
+
   return (
-    <div className="space-y-6">
-      <div className="border-b border-slate-200 dark:border-slate-800 pb-3">
-        <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
-          Operational Analytics
-        </h2>
-        <p className="text-xs text-slate-500 dark:text-slate-400">
-          Aggregated engineering defect metrics and intelligent routing
-          effectiveness
-        </p>
+    <div>
+      <SectionHeader
+        title="Analytics"
+        description="Database-backed issue distribution, routing confidence, and team workload."
+      />
+
+      <Panel className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-zinc-200 mb-6">
+        <div className="px-4 py-3.5">
+          <div className="text-[11px] font-medium text-zinc-500">Total issues</div>
+          <div className="text-[20px] font-semibold text-zinc-900 tabular-nums mt-0.5">
+            {summary.total_issues}
+          </div>
+        </div>
+        <div className="px-4 py-3.5">
+          <div className="text-[11px] font-medium text-zinc-500">Resolved</div>
+          <div className="text-[20px] font-semibold text-zinc-900 tabular-nums mt-0.5">
+            {summary.resolved_issues}
+          </div>
+        </div>
+        <div className="px-4 py-3.5">
+          <div className="text-[11px] font-medium text-zinc-500">Avg confidence</div>
+          <div className="text-[20px] font-semibold text-zinc-900 tabular-nums mt-0.5">
+            {Math.round(summary.avg_confidence * 100)}%
+          </div>
+        </div>
+        <div className="px-4 py-3.5">
+          <div className="text-[11px] font-medium text-zinc-500">Override rate</div>
+          <div className="text-[20px] font-semibold text-zinc-900 tabular-nums mt-0.5">
+            {Math.round(summary.human_override_rate * 100)}%
+          </div>
+        </div>
+      </Panel>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-5">
+        <Panel className="p-4">
+          <h2 className="text-[13px] font-semibold text-zinc-900 mb-4">
+            Daily issue volume
+          </h2>
+          <div className="h-56">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={summary.daily_volume_trend || []}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e4e4e7" vertical={false} />
+                <XAxis dataKey="day" tick={{ fontSize: 11, fill: '#71717a' }} axisLine={false} tickLine={false} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#71717a' }} axisLine={false} tickLine={false} width={28} />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: '#ffffff',
+                    border: '1px solid #e4e4e7',
+                    borderRadius: 6,
+                    fontSize: 12,
+                  }}
+                />
+                <Bar dataKey="count" fill="#18181b" radius={[3, 3, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </Panel>
+
+        <Panel className="p-4">
+          <h2 className="text-[13px] font-semibold text-zinc-900 mb-4">
+            Workload by team
+          </h2>
+          <div className="h-56">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={teamData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e4e4e7" vertical={false} />
+                <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#71717a' }} axisLine={false} tickLine={false} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#71717a' }} axisLine={false} tickLine={false} width={28} />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: '#ffffff',
+                    border: '1px solid #e4e4e7',
+                    borderRadius: 6,
+                    fontSize: 12,
+                  }}
+                />
+                <Bar dataKey="count" fill="#52525b" radius={[3, 3, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </Panel>
       </div>
 
-      {/* Top Level KPIs */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
-          <span className="text-xs text-slate-500 font-medium">
-            Total Defects Tracked
-          </span>
-          <div className="text-2xl font-bold font-mono text-slate-900 dark:text-slate-100 mt-1">
-            {summary?.total_issues ?? 0}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <Panel className="overflow-hidden">
+          <div className="px-4 py-3 border-b border-zinc-200">
+            <h2 className="text-[13px] font-semibold text-zinc-900">
+              By severity
+            </h2>
           </div>
-        </div>
-
-        <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
-          <span className="text-xs text-slate-500 font-medium">
-            Open vs Resolved
-          </span>
-          <div className="text-2xl font-bold font-mono text-blue-500 mt-1">
-            {summary?.open_issues ?? 0} / {summary?.resolved_issues ?? 0}
-          </div>
-        </div>
-
-        <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
-          <span className="text-xs text-slate-500 font-medium">
-            Human Override Rate
-          </span>
-          <div className="text-2xl font-bold font-mono text-purple-500 mt-1">
-            {summary?.human_override_rate
-              ? `${summary.human_override_rate.toFixed(1)}%`
-              : '0.0%'}
-          </div>
-        </div>
-
-        <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
-          <span className="text-xs text-slate-500 font-medium">
-            Mean Classifier Confidence
-          </span>
-          <div className="text-2xl font-bold font-mono text-emerald-500 mt-1">
-            {summary?.avg_confidence
-              ? `${(summary.avg_confidence * 100).toFixed(1)}%`
-              : '0.0%'}
-          </div>
-        </div>
-      </div>
-
-      {/* Charts Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Severity Distribution */}
-        <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
-          <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100 mb-1">
-            Severity Breakdown
-          </h3>
-          <p className="text-xs text-slate-500 mb-4">
-            Proportion of bugs by incident severity level
-          </p>
-
-          <div className="h-64 flex items-center justify-center">
-            {severityData.length === 0 ? (
-              <span className="text-xs text-slate-400">
-                No issues recorded yet.
-              </span>
+          <div className="divide-y divide-zinc-200 text-[13px]">
+            {severityRows.length === 0 ? (
+              <div className="px-4 py-6 text-[12px] text-zinc-500">No data yet.</div>
             ) : (
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={severityData}
-                    cx="50%"
-                    cy="50%"
-                    outerRadius={80}
-                    dataKey="value"
-                    label={({ name, value }) =>
-                      `${name.split(' ')[0]}: ${value}`
-                    }
-                  >
-                    {severityData.map((_, index) => (
-                      <Cell
-                        key={`cell-${index}`}
-                        fill={COLORS[index % COLORS.length]}
-                      />
-                    ))}
-                  </Pie>
-                  <Tooltip />
-                </PieChart>
-              </ResponsiveContainer>
+              severityRows.map(([k, v]) => (
+                <div key={k} className="px-4 py-2 flex justify-between">
+                  <span className="text-zinc-700">{k}</span>
+                  <span className="font-mono text-[12px] text-zinc-900 tabular-nums">{v}</span>
+                </div>
+              ))
             )}
           </div>
-        </div>
+        </Panel>
 
-        {/* Status Distribution */}
-        <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
-          <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100 mb-1">
-            Status Lifecycle Distribution
-          </h3>
-          <p className="text-xs text-slate-500 mb-4">
-            Issues by current development phase
-          </p>
-
-          <div className="h-64">
-            {statusData.length === 0 ? (
-              <div className="h-full flex items-center justify-center text-xs text-slate-400">
-                No issues recorded yet.
-              </div>
+        <Panel className="overflow-hidden">
+          <div className="px-4 py-3 border-b border-zinc-200">
+            <h2 className="text-[13px] font-semibold text-zinc-900">
+              By status
+            </h2>
+          </div>
+          <div className="divide-y divide-zinc-200 text-[13px]">
+            {statusRows.length === 0 ? (
+              <div className="px-4 py-6 text-[12px] text-zinc-500">No data yet.</div>
             ) : (
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={statusData}>
-                  <XAxis
-                    dataKey="name"
-                    stroke="#64748b"
-                    fontSize={11}
-                    tickLine={false}
-                  />
-                  <YAxis
-                    stroke="#64748b"
-                    fontSize={11}
-                    tickLine={false}
-                    allowDecimals={false}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: '#0f172a',
-                      borderColor: '#1e293b',
-                      borderRadius: '8px',
-                      color: '#f8fafc',
-                      fontSize: '12px',
-                    }}
-                  />
-                  <Bar dataKey="value" fill="#0e8ce9" radius={[4, 4, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
+              statusRows.map(([k, v]) => (
+                <div key={k} className="px-4 py-2 flex justify-between">
+                  <span className="text-zinc-700">{k.replace('_', ' ')}</span>
+                  <span className="font-mono text-[12px] text-zinc-900 tabular-nums">{v}</span>
+                </div>
+              ))
             )}
           </div>
-        </div>
+        </Panel>
       </div>
     </div>
   );

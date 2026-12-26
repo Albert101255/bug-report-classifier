@@ -1,105 +1,120 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
 import {
-  LayoutDashboard,
-  CheckCircle2,
-  PlusCircle,
+  LayoutGrid,
   Inbox,
-  BarChart3,
-  Users2,
+  ListTodo,
+  Plus,
+  BarChart2,
+  Users,
   Settings,
   Cpu,
   LogOut,
-  Shield,
-  Layers,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 export const Sidebar: React.FC = () => {
   const { user, logout } = useAuth();
-
   const isAdmin = user?.role === 'ORG_ADMIN';
 
-  const navItems = isAdmin
+  const workspaceItems = [
+    ...(isAdmin ? [{ to: '/', label: 'Overview', icon: LayoutGrid }] : []),
+    { to: '/issues', label: 'Issues', icon: ListTodo },
+    ...(isAdmin ? [{ to: '/triage', label: 'Review queue', icon: Inbox }] : []),
+    { to: '/issues/new', label: 'New issue', icon: Plus },
+  ];
+
+  const adminItems = isAdmin
     ? [
-        { to: '/', label: 'Overview', icon: LayoutDashboard },
-        { to: '/triage', label: 'Triage Inbox', icon: Inbox },
-        { to: '/analytics', label: 'Analytics', icon: BarChart3 },
-        { to: '/teams', label: 'Teams & Projects', icon: Users2 },
+        { to: '/analytics', label: 'Analytics', icon: BarChart2 },
+        { to: '/teams', label: 'Teams & projects', icon: Users },
+        { to: '/models', label: 'Model', icon: Cpu },
         { to: '/settings', label: 'Settings', icon: Settings },
-        { to: '/models', label: 'Models', icon: Cpu },
       ]
-    : [
-        { to: '/issues/new', label: 'Create Issue', icon: PlusCircle },
-        { to: '/issues', label: 'Issue Explorer', icon: CheckCircle2 },
-      ];
+    : [];
+
+  const linkClass = ({ isActive }: { isActive: boolean }) =>
+    `flex items-center gap-2.5 h-8 px-2.5 rounded-md text-[13px] transition-colors ${
+      isActive
+        ? 'bg-zinc-200/75 text-zinc-900 font-medium'
+        : 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-200/40'
+    }`;
 
   return (
-    <aside className="w-64 bg-slate-900 border-r border-slate-800 text-slate-300 flex flex-col justify-between shrink-0 select-none">
+    <aside className="w-[228px] bg-[#f4f4f5] border-r border-zinc-200 flex flex-col justify-between shrink-0 select-none">
       <div>
-        {/* Workspace Brand Header */}
-        <div className="h-14 flex items-center px-4 border-b border-slate-800 gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-brand-600 flex items-center justify-center text-white font-bold text-sm shadow-sm">
-            <Layers className="w-4 h-4" />
+        <div className="h-12 px-4 flex items-center gap-2 border-b border-zinc-200">
+          <div className="w-5 h-5 rounded bg-zinc-900 text-white flex items-center justify-center text-[11px] font-semibold tracking-tight">
+            T
           </div>
-          <div className="flex flex-col">
-            <span className="font-semibold text-sm text-slate-100 tracking-tight">
-              Triage
-            </span>
-            <span className="text-[11px] text-slate-400 font-mono leading-none">
-              Engineering Platform
-            </span>
-          </div>
+          <span className="text-[13px] font-semibold text-zinc-900 tracking-tight">
+            Triage
+          </span>
+          <span className="ml-auto text-[10px] font-mono text-zinc-500">
+            v1.0
+          </span>
         </div>
 
-        {/* Navigation Items */}
-        <nav className="p-3 space-y-1">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.to === '/'}
-                className={({ isActive }) =>
-                  `flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
-                    isActive
-                      ? 'bg-slate-800 text-brand-400 font-semibold shadow-xs'
-                      : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
-                  }`
-                }
-              >
-                <Icon className="w-4 h-4 shrink-0" />
-                <span>{item.label}</span>
-              </NavLink>
-            );
-          })}
+        <nav className="p-2.5 space-y-4">
+          <div className="space-y-0.5">
+            <div className="px-2.5 pb-1 text-[11px] font-medium text-zinc-500">
+              Workspace
+            </div>
+            {workspaceItems.map((item) => {
+              const Icon = item.icon;
+              return (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={item.to === '/' || item.to === '/issues'}
+                  className={linkClass}
+                >
+                  <Icon className="w-3.5 h-3.5 shrink-0 stroke-[1.75]" />
+                  <span>{item.label}</span>
+                </NavLink>
+              );
+            })}
+          </div>
+
+          {adminItems.length > 0 && (
+            <div className="space-y-0.5">
+              <div className="px-2.5 pb-1 text-[11px] font-medium text-zinc-500">
+                Administration
+              </div>
+              {adminItems.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <NavLink key={item.to} to={item.to} className={linkClass}>
+                    <Icon className="w-3.5 h-3.5 shrink-0 stroke-[1.75]" />
+                    <span>{item.label}</span>
+                  </NavLink>
+                );
+              })}
+            </div>
+          )}
         </nav>
       </div>
 
-      {/* User Footer Profile */}
-      <div className="p-3 border-t border-slate-800">
-        <div className="flex items-center justify-between px-2 py-1.5 rounded-md hover:bg-slate-800/50">
-          <div className="flex items-center gap-2.5 overflow-hidden">
-            <div className="w-7 h-7 rounded-full bg-slate-700 flex items-center justify-center text-slate-200 text-xs font-semibold">
-              {user?.full_name ? user.full_name[0].toUpperCase() : 'U'}
+      <div className="p-2.5 border-t border-zinc-200">
+        <div className="flex items-center gap-2 px-2 py-1.5 rounded-md">
+          <div className="w-6 h-6 rounded-full bg-zinc-200 border border-zinc-300 text-zinc-700 text-[11px] font-medium flex items-center justify-center shrink-0">
+            {(user?.full_name || user?.email || 'U')[0].toUpperCase()}
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="text-[12px] font-medium text-zinc-900 truncate">
+              {user?.full_name || 'User'}
             </div>
-            <div className="flex flex-col overflow-hidden">
-              <span className="text-xs font-medium text-slate-200 truncate">
-                {user?.full_name || 'User'}
-              </span>
-              <span className="text-[10px] text-slate-400 font-mono truncate flex items-center gap-1">
-                <Shield className="w-2.5 h-2.5 text-brand-400" />
-                {user?.role || 'DEVELOPER'}
-              </span>
+            <div className="text-[11px] text-zinc-500 font-mono truncate">
+              {user?.role === 'ORG_ADMIN' ? 'Admin' : 'Reporter'}
             </div>
           </div>
           <button
+            type="button"
             onClick={logout}
             title="Sign out"
-            className="p-1.5 text-slate-400 hover:text-red-400 rounded transition-colors"
+            className="p-1 text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/70 rounded transition-colors cursor-pointer"
           >
-            <LogOut className="w-4 h-4" />
+            <LogOut className="w-3.5 h-3.5" />
           </button>
         </div>
       </div>
