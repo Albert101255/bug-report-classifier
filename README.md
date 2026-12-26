@@ -6,8 +6,9 @@
 
 **Triage** is a single-issue-first bug tracking and engineering routing platform. It pairs a calm, dense React UI (inspired by Linear, GitHub Issues, and Sentry) with a FastAPI backend, TF-IDF + Logistic Regression routing, entropy-based uncertainty scoring, duplicate detection, and a human-in-the-loop review queue.
 
-> **Live UI preview:** [albert101255.github.io/bug-report-classifier](https://albert101255.github.io/bug-report-classifier/)
-> *Note: GitHub Pages hosts the static React frontend only. For authentication, issue persistence, and live routing predictions, run the FastAPI backend locally or via Docker Compose.*
+> **Live Web App:** [albert101255.github.io/bug-report-classifier](https://albert101255.github.io/bug-report-classifier/)
+> **Live API:** [triage-bug-classifier-api.onrender.com/docs](https://triage-bug-classifier-api.onrender.com/docs) · Health: [`/health`](https://triage-bug-classifier-api.onrender.com/health)
+> *Note: Render free-tier instances sleep when idle, so the first request may take ~30 seconds to wake up.*
 
 ---
 
