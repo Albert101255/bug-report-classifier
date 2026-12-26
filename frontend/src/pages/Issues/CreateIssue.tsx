@@ -17,8 +17,8 @@ import {
   SectionHeader,
   SelectClass,
   TextareaClass,
-  confidenceTone,
 } from '../../components/ui/primitives';
+import { confidenceTone } from '../../components/ui/helpers';
 
 export const CreateIssue: React.FC = () => {
   const navigate = useNavigate();

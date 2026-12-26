@@ -53,7 +53,7 @@ async def predict_single_issue(
     else:
         try:
             pred_result = model_manager.predict(req.description, req.subject or "")
-        except Exception:
+        except (ValueError, RuntimeError, OSError):
             pred_result = {
                 "predicted_team": "BL-106 (API Gateway & Microservices)",
                 "confidence_score": 0.50,

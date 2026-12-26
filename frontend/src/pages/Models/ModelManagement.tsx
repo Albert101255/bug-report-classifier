@@ -64,7 +64,9 @@ export const ModelManagement: React.FC = () => {
         <div className="space-y-5">
           <Panel className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-zinc-200">
             <div className="px-4 py-3.5">
-              <div className="text-[11px] font-medium text-zinc-500">Status</div>
+              <div className="text-[11px] font-medium text-zinc-500">
+                Status
+              </div>
               <div className="mt-1">
                 <Badge tone={info.is_active ? 'green' : 'amber'}>
                   {info.is_active ? 'Active' : 'Fallback'}
@@ -72,19 +74,27 @@ export const ModelManagement: React.FC = () => {
               </div>
             </div>
             <div className="px-4 py-3.5">
-              <div className="text-[11px] font-medium text-zinc-500">Validation accuracy</div>
+              <div className="text-[11px] font-medium text-zinc-500">
+                Validation accuracy
+              </div>
               <div className="text-[20px] font-semibold text-zinc-900 tabular-nums mt-0.5">
-                {info.accuracy != null ? `${(info.accuracy * 100).toFixed(1)}%` : '—'}
+                {info.accuracy != null
+                  ? `${(info.accuracy * 100).toFixed(1)}%`
+                  : '—'}
               </div>
             </div>
             <div className="px-4 py-3.5">
-              <div className="text-[11px] font-medium text-zinc-500">Macro F1</div>
+              <div className="text-[11px] font-medium text-zinc-500">
+                Macro F1
+              </div>
               <div className="text-[20px] font-semibold text-zinc-900 tabular-nums mt-0.5">
                 {info.macro_f1 != null ? info.macro_f1.toFixed(3) : '—'}
               </div>
             </div>
             <div className="px-4 py-3.5">
-              <div className="text-[11px] font-medium text-zinc-500">Vocabulary</div>
+              <div className="text-[11px] font-medium text-zinc-500">
+                Vocabulary
+              </div>
               <div className="text-[20px] font-semibold text-zinc-900 tabular-nums mt-0.5">
                 {info.tf_idf_vocab_size}
               </div>
@@ -94,7 +104,9 @@ export const ModelManagement: React.FC = () => {
           <Panel className="divide-y divide-zinc-200 text-[13px]">
             <div className="px-4 py-2.5 flex justify-between gap-4">
               <span className="text-zinc-500">Version</span>
-              <span className="font-mono text-[12px] text-zinc-900">{info.model_version}</span>
+              <span className="font-mono text-[12px] text-zinc-900">
+                {info.model_version}
+              </span>
             </div>
             <div className="px-4 py-2.5 flex justify-between gap-4">
               <span className="text-zinc-500">Framework</span>
@@ -102,12 +114,15 @@ export const ModelManagement: React.FC = () => {
             </div>
             <div className="px-4 py-2.5 flex justify-between gap-4">
               <span className="text-zinc-500">Target teams</span>
-              <span className="tabular-nums text-zinc-900">{info.num_teams}</span>
+              <span className="tabular-nums text-zinc-900">
+                {info.num_teams}
+              </span>
             </div>
             <div className="px-4 py-2.5 flex justify-between gap-4">
               <span className="text-zinc-500">Uncertainty thresholds</span>
               <span className="font-mono text-[12px] text-zinc-900">
-                high ≤ {info.confidence_threshold_high} · low ≥ {info.confidence_threshold_low}
+                high ≤ {info.confidence_threshold_high} · low ≥{' '}
+                {info.confidence_threshold_low}
               </span>
             </div>
             <div className="px-4 py-2.5 flex justify-between gap-4">
@@ -125,9 +140,9 @@ export const ModelManagement: React.FC = () => {
           </Panel>
 
           <p className="text-[12px] text-zinc-500">
-            The baseline model is trained on initial seed demonstration examples.
-            When artifacts are unavailable, routing falls back to deterministic
-            keyword rules so issue creation remains uninterrupted.
+            The baseline model is trained on initial seed demonstration
+            examples. When artifacts are unavailable, routing falls back to
+            deterministic keyword rules so issue creation remains uninterrupted.
           </p>
         </div>
       )}

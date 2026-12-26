@@ -16,10 +16,12 @@ import {
   Panel,
   SelectClass,
   TextareaClass,
+} from '../../components/ui/primitives';
+import {
   formatRelativeDate,
   severityTone,
   statusTone,
-} from '../../components/ui/primitives';
+} from '../../components/ui/helpers';
 
 const STATUSES = [
   'NEW',
@@ -94,7 +96,10 @@ export const IssueDetail: React.FC = () => {
     return (
       <div className="py-12 text-center">
         <p className="text-[13px] text-zinc-800 font-medium">Issue not found</p>
-        <Link to="/issues" className="text-[12px] text-zinc-500 underline mt-2 inline-block">
+        <Link
+          to="/issues"
+          className="text-[12px] text-zinc-500 underline mt-2 inline-block"
+        >
           Return to issues
         </Link>
       </div>
@@ -263,7 +268,9 @@ export const IssueDetail: React.FC = () => {
             </label>
             <select
               value={issue.status}
-              onChange={(e) => updateMutation.mutate({ status: e.target.value })}
+              onChange={(e) =>
+                updateMutation.mutate({ status: e.target.value })
+              }
               className={`${SelectClass} w-full`}
             >
               {STATUSES.map((s) => (
@@ -297,7 +304,9 @@ export const IssueDetail: React.FC = () => {
           <div className="pt-3 border-t border-zinc-200 space-y-2 text-[12px]">
             <div className="flex justify-between gap-2">
               <span className="text-zinc-500">Priority</span>
-              <span className="text-zinc-900 font-medium">{issue.priority}</span>
+              <span className="text-zinc-900 font-medium">
+                {issue.priority}
+              </span>
             </div>
             <div className="flex justify-between gap-2">
               <span className="text-zinc-500">Environment</span>

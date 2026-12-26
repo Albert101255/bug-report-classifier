@@ -21,7 +21,9 @@ test.describe('Enterprise Triage Platform E2E Tests', () => {
     }
   });
 
-  test('01: Auth & Organization Setup - Register new user and workspace via UI', async ({ page }) => {
+  test('01: Auth & Organization Setup - Register new user and workspace via UI', async ({
+    page,
+  }) => {
     const freshTimestamp = Date.now();
     const freshEmail = `user_${freshTimestamp}@example.com`;
     const freshOrg = `Startup ${freshTimestamp}`;
@@ -42,7 +44,9 @@ test.describe('Enterprise Triage Platform E2E Tests', () => {
     await expect(page.getByText('Principal Engineer')).toBeVisible();
   });
 
-  test('02: Negative Scope Verification - Absolute absence of CSV / batch upload workflows', async ({ page }) => {
+  test('02: Negative Scope Verification - Absolute absence of CSV / batch upload workflows', async ({
+    page,
+  }) => {
     // Log in with known test account
     await page.goto('/login');
     await page.locator('input[type="email"]').fill(TEST_EMAIL);
@@ -69,14 +73,18 @@ test.describe('Enterprise Triage Platform E2E Tests', () => {
     await expect(page).toHaveURL(/\/(overview)?$/);
   });
 
-  test('03: Single Issue Creation with Intelligent Triage & SLA Calculation', async ({ page }) => {
+  test('03: Single Issue Creation with Intelligent Triage & SLA Calculation', async ({
+    page,
+  }) => {
     // 1. Verify Admin does NOT see Create Issue in Sidebar
     await page.goto('/login');
     await page.locator('input[type="email"]').fill(TEST_EMAIL);
     await page.locator('input[type="password"]').fill(TEST_PASSWORD);
     await page.getByRole('button', { name: /Sign in/i }).click();
     await expect(page).toHaveURL(/\/(overview)?$/);
-    await expect(page.getByRole('link', { name: 'Create Issue' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Create Issue' })).toHaveCount(
+      0,
+    );
 
     // 2. Log in as Bug Raiser / QA persona
     await page.goto('/login');
@@ -85,15 +93,25 @@ test.describe('Enterprise Triage Platform E2E Tests', () => {
     await expect(page).toHaveURL('/issues/new');
 
     // Bug Raiser should see Create Issue and Issue Explorer in sidebar
-    await expect(page.getByRole('link', { name: 'Create Issue' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Issue Explorer' })).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: 'Create Issue' }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: 'Issue Explorer' }),
+    ).toBeVisible();
     await expect(page.getByRole('link', { name: 'Overview' })).toHaveCount(0);
 
     // Fill form
-    await page.locator('input[placeholder*="PostgreSQL connection pool"]').fill('PostgreSQL connection pool exhausted under concurrent auth requests');
-    await page.locator('textarea[placeholder*="Describe the failure mode"]').fill(
-      'Database connection pool spikes to 100 max connections and fails with timeout waiting for connection pool after 30000ms. sqlalchemy.exc.TimeoutError: QueuePool limit of size 10 overflow 10 reached.'
-    );
+    await page
+      .locator('input[placeholder*="PostgreSQL connection pool"]')
+      .fill(
+        'PostgreSQL connection pool exhausted under concurrent auth requests',
+      );
+    await page
+      .locator('textarea[placeholder*="Describe the failure mode"]')
+      .fill(
+        'Database connection pool spikes to 100 max connections and fails with timeout waiting for connection pool after 30000ms. sqlalchemy.exc.TimeoutError: QueuePool limit of size 10 overflow 10 reached.',
+      );
     await page.locator('select').nth(1).selectOption('P0 - Blocker');
     await page.locator('select').nth(2).selectOption('URGENT');
 
@@ -102,14 +120,20 @@ test.describe('Enterprise Triage Platform E2E Tests', () => {
 
     // Should redirect to issue detail
     await expect(page).toHaveURL(/\/issues\/[a-f0-9-]+/);
-    await expect(page.getByText('PostgreSQL connection pool exhausted under concurrent auth requests')).toBeVisible();
+    await expect(
+      page.getByText(
+        'PostgreSQL connection pool exhausted under concurrent auth requests',
+      ),
+    ).toBeVisible();
 
     // Intelligent triage results should be visible
     await expect(page.getByText('Triage Classification')).toBeVisible();
     await expect(page.getByText(/Classifier Recommended:/i)).toBeVisible();
   });
 
-  test('04: Issue Lifecycle & Team Collaboration - Commenting and Status State Machine', async ({ page }) => {
+  test('04: Issue Lifecycle & Team Collaboration - Commenting and Status State Machine', async ({
+    page,
+  }) => {
     await page.goto('/login');
     await page.getByRole('button', { name: /Bug Raiser/i }).click();
     await page.getByRole('button', { name: /Sign in/i }).click();
@@ -119,7 +143,9 @@ test.describe('Enterprise Triage Platform E2E Tests', () => {
     await expect(page).toHaveURL('/issues');
 
     // Click on our newly created issue
-    const issueLink = page.getByText('PostgreSQL connection pool exhausted').first();
+    const issueLink = page
+      .getByText('PostgreSQL connection pool exhausted')
+      .first();
     await expect(issueLink).toBeVisible();
     await issueLink.click();
 
@@ -130,12 +156,20 @@ test.describe('Enterprise Triage Platform E2E Tests', () => {
     await statusSelect.selectOption('IN_PROGRESS');
 
     // Add a comment
-    const commentInput = page.locator('input[placeholder*="Add engineering notes"]');
-    await commentInput.fill('Root cause confirmed: connection pool max_overflow was set to 0. Preparing PR with connection tuning.');
+    const commentInput = page.locator(
+      'input[placeholder*="Add engineering notes"]',
+    );
+    await commentInput.fill(
+      'Root cause confirmed: connection pool max_overflow was set to 0. Preparing PR with connection tuning.',
+    );
     await page.getByRole('button', { name: /Comment/i }).click();
 
     // Verify comment appears in activity feed
-    await expect(page.getByText('Root cause confirmed: connection pool max_overflow was set to 0.')).toBeVisible();
+    await expect(
+      page.getByText(
+        'Root cause confirmed: connection pool max_overflow was set to 0.',
+      ),
+    ).toBeVisible();
   });
 
   test('05: Triage Review Queue - Inbox Verification', async ({ page }) => {
@@ -150,7 +184,9 @@ test.describe('Enterprise Triage Platform E2E Tests', () => {
     await expect(page.getByText(/Triage Review Inbox/i)).toBeVisible();
   });
 
-  test('06: Settings & Governance - Update and Persist Automation Policies', async ({ page }) => {
+  test('06: Settings & Governance - Update and Persist Automation Policies', async ({
+    page,
+  }) => {
     await page.goto('/login');
     await page.locator('input[type="email"]').fill(TEST_EMAIL);
     await page.locator('input[type="password"]').fill(TEST_PASSWORD);
@@ -167,7 +203,9 @@ test.describe('Enterprise Triage Platform E2E Tests', () => {
 
     // Click Save
     await page.getByRole('button', { name: /Save Routing Policy/i }).click();
-    await expect(page.getByText('Triage routing policies persisted successfully.')).toBeVisible();
+    await expect(
+      page.getByText('Triage routing policies persisted successfully.'),
+    ).toBeVisible();
 
     // Reload page to verify persistence from database
     await page.reload();
